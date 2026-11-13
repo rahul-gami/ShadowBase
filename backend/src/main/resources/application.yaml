@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: shadowbase-backend
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/shadowbase_db
+    username: rahulkumargami
+    password: ""
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+
+  flyway:
+    enabled: true
+
+server:
+  port: 8081
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
