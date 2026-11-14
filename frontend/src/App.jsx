@@ -1,122 +1,215 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState, useEffect, useCallback } from 'react';
+import Header from './components/Header';
+import EnvironmentSection from './components/EnvironmentSection';
+import EditorSection from './components/EditorSection';
+import MetricsSection from './components/MetricsSection';
+import ConsoleSection from './components/ConsoleSection';
+import { api } from './api/client';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [environments, setEnvironments] = useState([]);
+  const [selectedEnvId, setSelectedEnvId] = useState(null);
+  const [metrics, setMetrics] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [systemStatus, setSystemStatus] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const fetchStatusAndEnvironments = useCallback(async () => {
+    try {
+      const status = await api.getSystemStatus().catch(() => ({ status: 'DOWN' }));
+      setSystemStatus(status);
+
+      const envs = await api.listEnvironments().catch(() => []);
+      setEnvironments(envs);
+
+      if (envs.length > 0) {
+        setSelectedEnvId((current) => {
+          if (!current || !envs.some((e) => e.id === current)) {
+            return envs[0].id;
+          }
+          return current;
+        });
+      } else {
+        setSelectedEnvId(null);
+      }
+    } catch (err) {
+      console.error('Failed to load initial data:', err);
+    }
+  }, []);
+
+  const fetchMetricsAndEvents = useCallback(async (envId) => {
+    if (!envId) return;
+    try {
+      const [m, ev] = await Promise.all([
+        api.getMetrics(envId).catch(() => null),
+        api.getEvents(envId, 50).catch(() => []),
+      ]);
+      if (m) setMetrics(m);
+      if (ev) setEvents(ev);
+    } catch (err) {
+      console.error('Failed to fetch metrics:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    let ignore = false;
+    async function load() {
+      try {
+        const status = await api.getSystemStatus().catch(() => ({ status: 'DOWN' }));
+        if (!ignore) setSystemStatus(status);
+
+        const envs = await api.listEnvironments().catch(() => []);
+        if (!ignore) {
+          setEnvironments(envs);
+          if (envs.length > 0) {
+            setSelectedEnvId((cur) => cur || envs[0].id);
+          }
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    load();
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!selectedEnvId) return;
+    let ignore = false;
+    async function loadData() {
+      try {
+        const [m, ev] = await Promise.all([
+          api.getMetrics(selectedEnvId).catch(() => null),
+          api.getEvents(selectedEnvId, 50).catch(() => []),
+        ]);
+        if (!ignore) {
+          if (m) setMetrics(m);
+          if (ev) setEvents(ev);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    loadData();
+    return () => {
+      ignore = true;
+    };
+  }, [selectedEnvId]);
+
+  const handleCreateEnvironment = async (name) => {
+    setLoading(true);
+    try {
+      const newEnv = await api.createEnvironment(name);
+      await fetchStatusAndEnvironments();
+      setSelectedEnvId(newEnv.id);
+    } catch (err) {
+      alert(`Error creating environment: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDestroyEnvironment = async (id) => {
+    setLoading(true);
+    try {
+      await api.destroyEnvironment(id);
+      await fetchStatusAndEnvironments();
+      if (selectedEnvId === id) {
+        setSelectedEnvId(null);
+        setMetrics(null);
+        setEvents([]);
+      }
+    } catch (err) {
+      alert(`Error destroying environment: ${err.message}`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExecuteQuery = async (id, sql) => {
+    const res = await api.executeQuery(id, sql);
+    await fetchStatusAndEnvironments();
+    await fetchMetricsAndEvents(id);
+    return res;
+  };
+
+  const handleApplyMigration = async (id, sql) => {
+    const res = await api.applyMigration(id, sql);
+    await fetchStatusAndEnvironments();
+    await fetchMetricsAndEvents(id);
+    return res;
+  };
+
+  const handleSimulateTraffic = async (id, count) => {
+    const res = await api.simulateTraffic(id, count);
+    if (res.metrics) setMetrics(res.metrics);
+    if (res.recentEvents) {
+      setEvents((prev) => [...res.recentEvents, ...prev].slice(0, 50));
+    }
+    await fetchMetricsAndEvents(id);
+    return res;
+  };
+
+  const handleResetMetrics = async (id) => {
+    await api.resetMetrics(id);
+    await fetchMetricsAndEvents(id);
+  };
+
+  const activeEnvironment = environments.find((e) => e.id === selectedEnvId) || null;
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app-container">
+      <Header
+        systemStatus={systemStatus}
+        onRefresh={fetchStatusAndEnvironments}
+        loading={loading}
+      />
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <main className="main-content">
+        <div className="layout-top">
+          <EnvironmentSection
+            environments={environments}
+            selectedEnvId={selectedEnvId}
+            onSelectEnv={setSelectedEnvId}
+            onCreateEnv={handleCreateEnvironment}
+            onDestroyEnv={handleDestroyEnvironment}
+          />
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <div className="layout-grid">
+          <div className="col-left">
+            <EditorSection
+              activeEnvironment={activeEnvironment}
+              onExecuteQuery={handleExecuteQuery}
+              onApplyMigration={handleApplyMigration}
+            />
+          </div>
+
+          <div className="col-right">
+            <MetricsSection
+              metrics={metrics}
+              activeEnvironment={activeEnvironment}
+              onSimulateTraffic={handleSimulateTraffic}
+              onResetMetrics={handleResetMetrics}
+            />
+          </div>
+        </div>
+
+        <div className="layout-bottom">
+          <ConsoleSection events={events} />
+        </div>
+      </main>
+
+      <footer className="footer">
+        <span>ShadowBase &copy; 2026 Infotact Solutions &bull; Project 3: Zero-Downtime Schema Migration Sandbox</span>
+        <div className="footer-links">
+          <span>Backend: http://localhost:8081</span>
+          <span>Docker Engine: Testcontainers 1.20.4</span>
+        </div>
+      </footer>
+    </div>
+  );
 }
-
-export default App

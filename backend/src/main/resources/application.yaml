@@ -16,6 +16,18 @@ spring:
   flyway:
     enabled: true
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: shadowbase-replayer-group
+      auto-offset-reset: earliest
+    listener:
+      auto-startup: false
+
+shadowbase:
+  kafka:
+    enabled: false
+
 server:
   port: 8081
 
