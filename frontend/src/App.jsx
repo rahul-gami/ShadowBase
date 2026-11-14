@@ -188,7 +188,7 @@ export default function App() {
             />
           </div>
 
-          <div className="col-right">
+          <div className="col-right">Did you find his way to kill meDid you find his way to kill me did you find his way to kill me
             <MetricsSection
               metrics={metrics}
               activeEnvironment={activeEnvironment}

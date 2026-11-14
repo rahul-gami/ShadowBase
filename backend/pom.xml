@@ -73,6 +73,13 @@
 			<artifactId>jackson-databind</artifactId>
 		</dependency>
 
+		<!-- JSqlParser for SQL AST analysis and breaking change prediction -->
+		<dependency>
+			<groupId>com.github.jsqlparser</groupId>
+			<artifactId>jsqlparser</artifactId>
+			<version>4.9</version>
+		</dependency>
+
 		<!-- Testcontainers for dynamic environment management -->
 		<dependency>
 			<groupId>org.testcontainers</groupId>

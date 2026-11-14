@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import Editor from '@monaco-editor/react';
-import { Play, GitMerge, FileCode, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Play, GitMerge, FileCode, CheckCircle, AlertTriangle, ShieldAlert, Download, Upload } from 'lucide-react';
+import { api } from '../api/client';
 
 const DEFAULT_MIGRATION_SQL = `-- ShadowBase: Two-Table Merge Migration
 -- Scenario: Merge 'user_profiles' into 'users' table
@@ -33,7 +34,10 @@ export default function EditorSection({
 }) {
   const [sql, setSql] = useState(DEFAULT_MIGRATION_SQL);
   const [running, setRunning] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
+  const [astReport, setAstReport] = useState(null);
+  const fileInputRef = useRef(null);
 
   const handleRun = async () => {
     if (!activeEnvironment) {
@@ -70,6 +74,38 @@ export default function EditorSection({
     }
   };
 
+  const handleAnalyze = async () => {
+    setAnalyzing(true);
+    try {
+      const rep = await api.analyzeMigration(activeEnvironment?.id, sql);
+      setAstReport(rep);
+    } catch (err) {
+      alert(`AST Analysis error: ${err.message}`);
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleExportSql = () => {
+    const blob = new Blob([sql], { type: 'text/sql' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `shadowbase_migration_${Date.now()}.sql`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      setSql(evt.target?.result || '');
+    };
+    reader.readAsText(file);
+  };
+
   const loadSample = (type) => {
     if (type === 'merge') {
       setSql(DEFAULT_MIGRATION_SQL);
@@ -94,6 +130,19 @@ VALUES (1, 'Jane', 'Doe', '+1-555-9000', 'West St', 'Legacy client write');
           <button className="preset-btn" onClick={() => loadSample('merge')}>Preset: Table Merge</button>
           <button className="preset-btn" onClick={() => loadSample('legacy')}>Preset: Legacy Write</button>
           <button className="preset-btn" onClick={() => loadSample('query')}>Preset: Inspect Users</button>
+          <button className="preset-btn" onClick={handleExportSql} title="Export SQL file">
+            <Download size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} /> Export .SQL
+          </button>
+          <button className="preset-btn" onClick={() => fileInputRef.current?.click()} title="Import SQL file">
+            <Upload size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} /> Load .SQL
+          </button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            style={{ display: 'none' }}
+            accept=".sql"
+            onChange={handleFileChange}
+          />
         </div>
       </div>
 
@@ -127,6 +176,15 @@ VALUES (1, 'Jane', 'Doe', '+1-555-9000', 'West St', 'Legacy client write');
           <div className="editor-buttons">
             <button
               className="btn btn-secondary"
+              onClick={handleAnalyze}
+              disabled={analyzing}
+              title="Java SQL AST analysis to detect breaking schema changes"
+            >
+              <ShieldAlert size={14} className="text-warning" />
+              <span>{analyzing ? 'Analyzing AST...' : 'AST Risk Analysis'}</span>
+            </button>
+            <button
+              className="btn btn-secondary"
               onClick={handleRun}
               disabled={running || !activeEnvironment}
               title="Execute SQL against isolated shadow container"
@@ -145,6 +203,25 @@ VALUES (1, 'Jane', 'Doe', '+1-555-9000', 'West St', 'Legacy client write');
             </button>
           </div>
         </div>
+
+        {astReport && (
+          <div className={`ast-report-box risk-${astReport.riskLevel.toLowerCase()}`}>
+            <div className="ast-header">
+              <div className="ast-title">
+                <ShieldAlert size={16} />
+                <span>AST Pre-Flight Risk: <strong>{astReport.riskLevel}</strong> ({astReport.statementsCount} statements)</span>
+              </div>
+              <button className="preset-btn" onClick={() => setAstReport(null)}>Dismiss</button>
+            </div>
+            {astReport.warnings.map((w, idx) => (
+              <div key={idx} className={`ast-warning-item warn-${w.severity.toLowerCase()}`}>
+                <div className="warn-title">{w.title}</div>
+                <div className="warn-desc">{w.description}</div>
+                <div className="warn-rec"><strong>Recommendation:</strong> {w.recommendation}</div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {result && (
           <div className={`query-output ${result.success ? 'output-success' : 'output-error'}`}>

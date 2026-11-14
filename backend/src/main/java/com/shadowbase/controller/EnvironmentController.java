@@ -1,12 +1,15 @@
 package com.shadowbase.controller;
 
+import com.shadowbase.model.AstAnalysisReport;
 import com.shadowbase.model.QueryResult;
 import com.shadowbase.model.ShadowEnvironment;
 import com.shadowbase.service.EnvironmentService;
+import com.shadowbase.service.SqlAstAnalyzerService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -16,9 +19,11 @@ import java.util.Map;
 public class EnvironmentController {
 
     private final EnvironmentService environmentService;
+    private final SqlAstAnalyzerService astAnalyzerService;
 
-    public EnvironmentController(EnvironmentService environmentService) {
+    public EnvironmentController(EnvironmentService environmentService, SqlAstAnalyzerService astAnalyzerService) {
         this.environmentService = environmentService;
+        this.astAnalyzerService = astAnalyzerService;
     }
 
     @PostMapping
@@ -70,5 +75,23 @@ public class EnvironmentController {
         String sql = request.get("sql");
         QueryResult result = environmentService.applyMigration(id, sql);
         return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/{id}/analyze")
+    public ResponseEntity<AstAnalysisReport> analyzeMigration(
+            @PathVariable String id,
+            @RequestBody Map<String, String> request) {
+        String sql = request.get("sql");
+        ShadowEnvironment env = environmentService.getEnvironment(id);
+        List<String> queriedTables = (env != null && env.getTables() != null) ? env.getTables() : Collections.emptyList();
+        AstAnalysisReport report = astAnalyzerService.analyzeMigrationSql(sql, queriedTables);
+        return ResponseEntity.ok(report);
+    }
+
+    @PostMapping("/analyze")
+    public ResponseEntity<AstAnalysisReport> analyzeSqlRaw(@RequestBody Map<String, String> request) {
+        String sql = request.get("sql");
+        AstAnalysisReport report = astAnalyzerService.analyzeMigrationSql(sql, List.of("users", "user_profiles"));
+        return ResponseEntity.ok(report);
     }
 }

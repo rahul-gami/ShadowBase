@@ -34,6 +34,10 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ sql }),
   }),
+  analyzeMigration: (id, sql) => request(id ? `/environments/${id}/analyze` : '/environments/analyze', {
+    method: 'POST',
+    body: JSON.stringify({ sql }),
+  }),
 
   // Replay & Metrics
   getMetrics: (environmentId) => request(`/replay/metrics${environmentId ? `?environmentId=${environmentId}` : ''}`),
