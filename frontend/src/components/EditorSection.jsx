@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import Editor from '@monaco-editor/react';
-import { Play, GitMerge, FileCode, CheckCircle, AlertTriangle, ShieldAlert, Download, Upload } from 'lucide-react';
+import { Play, GitMerge, FileCode, CheckCircle, AlertTriangle, ShieldAlert, Download, Upload, AlertCircle } from 'lucide-react';
 import { api } from '../api/client';
 
 const DEFAULT_MIGRATION_SQL = `-- ShadowBase: Two-Table Merge Migration
@@ -37,6 +37,7 @@ export default function EditorSection({
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
   const [astReport, setAstReport] = useState(null);
+  const [activeTab, setActiveTab] = useState('merge');
   const fileInputRef = useRef(null);
 
   const handleRun = async () => {
@@ -106,7 +107,8 @@ export default function EditorSection({
     reader.readAsText(file);
   };
 
-  const loadSample = (type) => {
+  const selectPreset = (type) => {
+    setActiveTab(type);
     if (type === 'merge') {
       setSql(DEFAULT_MIGRATION_SQL);
     } else if (type === 'query') {
@@ -120,132 +122,201 @@ VALUES (1, 'Jane', 'Doe', '+1-555-9000', 'West St', 'Legacy client write');
   };
 
   return (
-    <div className="card editor-section">
-      <div className="card-header">
-        <div className="card-title-group">
-          <FileCode className="card-icon" size={18} />
-          <h3>Monaco SQL Migration & Query Console</h3>
+    <div className="glass-card editor-section-wrapper">
+      <div className="card-top-glow glow-cyan-bar"></div>
+      
+      {/* Editor Header */}
+      <div className="card-header-styled">
+        <div className="header-title-flex">
+          <div className="icon-badge badge-cyan">
+            <FileCode size={18} />
+          </div>
+          <div>
+            <h3>Monaco SQL Workbench & AST Inspector</h3>
+            <p>Author, analyze AST blast-radius, and test migrations safely</p>
+          </div>
         </div>
-        <div className="preset-buttons">
-          <button className="preset-btn" onClick={() => loadSample('merge')}>Preset: Table Merge</button>
-          <button className="preset-btn" onClick={() => loadSample('legacy')}>Preset: Legacy Write</button>
-          <button className="preset-btn" onClick={() => loadSample('query')}>Preset: Inspect Users</button>
-          <button className="preset-btn" onClick={handleExportSql} title="Export SQL file">
-            <Download size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} /> Export .SQL
-          </button>
-          <button className="preset-btn" onClick={() => fileInputRef.current?.click()} title="Import SQL file">
-            <Upload size={12} style={{ marginRight: 4, verticalAlign: 'middle' }} /> Load .SQL
-          </button>
-          <input
-            type="file"
-            ref={fileInputRef}
-            style={{ display: 'none' }}
-            accept=".sql"
-            onChange={handleFileChange}
-          />
+
+        <div className="workbench-tools">
+          <div className="preset-pill-group">
+            <button
+              className={`preset-pill ${activeTab === 'merge' ? 'preset-active' : ''}`}
+              onClick={() => selectPreset('merge')}
+            >
+              Merge Tables
+            </button>
+            <button
+              className={`preset-pill ${activeTab === 'legacy' ? 'preset-active' : ''}`}
+              onClick={() => selectPreset('legacy')}
+            >
+              Legacy Write
+            </button>
+            <button
+              className={`preset-pill ${activeTab === 'query' ? 'preset-active' : ''}`}
+              onClick={() => selectPreset('query')}
+            >
+              Select Users
+            </button>
+          </div>
+
+          <div className="file-actions-group">
+            <button className="btn-icon-label" onClick={handleExportSql} title="Export SQL to file">
+              <Download size={13} />
+              <span>Export</span>
+            </button>
+            <button className="btn-icon-label" onClick={() => fileInputRef.current?.click()} title="Load SQL file">
+              <Upload size={13} />
+              <span>Load</span>
+            </button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              style={{ display: 'none' }}
+              accept=".sql"
+              onChange={handleFileChange}
+            />
+          </div>
         </div>
       </div>
 
-      <div className="card-body editor-body">
-        <div className="editor-container">
-          <Editor
-            height="260px"
-            defaultLanguage="sql"
-            theme="vs-dark"
-            value={sql}
-            onChange={(val) => setSql(val || '')}
-            options={{
-              minimap: { enabled: false },
-              fontSize: 13,
-              lineNumbers: 'on',
-              scrollBeyondLastLine: false,
-              automaticLayout: true,
-              wordWrap: 'on',
-            }}
-          />
-        </div>
-
-        <div className="editor-controls">
-          <div className="target-indicator">
-            <span className="target-label">Target Container:</span>
-            <span className="target-val">
-              {activeEnvironment ? `${activeEnvironment.name} (${activeEnvironment.host}:${activeEnvironment.port})` : 'No environment selected'}
-            </span>
+      <div className="card-content editor-panel-body">
+        {/* Monaco Window Frame */}
+        <div className="monaco-window-frame">
+          <div className="window-titlebar">
+            <div className="window-dots">
+              <span className="dot dot-red"></span>
+              <span className="dot dot-yellow"></span>
+              <span className="dot dot-green"></span>
+            </div>
+            <div className="window-filename mono">
+              <span>migration_script.sql</span>
+              <span className="window-lang">PostgreSQL 17</span>
+            </div>
+            <div className="target-badge-pill mono">
+              {activeEnvironment ? `${activeEnvironment.host}:${activeEnvironment.port}` : 'No container'}
+            </div>
           </div>
 
-          <div className="editor-buttons">
+          <div className="monaco-wrapper">
+            <Editor
+              height="280px"
+              defaultLanguage="sql"
+              theme="vs-dark"
+              value={sql}
+              onChange={(val) => setSql(val || '')}
+              options={{
+                minimap: { enabled: false },
+                fontSize: 13,
+                fontFamily: "'JetBrains Mono', monospace",
+                lineNumbers: 'on',
+                scrollBeyondLastLine: false,
+                automaticLayout: true,
+                wordWrap: 'on',
+                tabSize: 2,
+                cursorBlinking: 'smooth',
+                renderLineHighlight: 'all',
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Action Controls Bar */}
+        <div className="workbench-controls-bar">
+          <div className="left-controls">
             <button
-              className="btn btn-secondary"
+              className="btn btn-glass-cyan"
               onClick={handleAnalyze}
               disabled={analyzing}
-              title="Java SQL AST analysis to detect breaking schema changes"
+              title="Parse SQL Abstract Syntax Tree (AST) to predict breaking changes"
             >
-              <ShieldAlert size={14} className="text-warning" />
-              <span>{analyzing ? 'Analyzing AST...' : 'AST Risk Analysis'}</span>
+              <ShieldAlert size={15} className="text-cyan" />
+              <span>{analyzing ? 'Analyzing AST...' : 'Pre-flight AST Risk Analysis'}</span>
             </button>
+          </div>
+
+          <div className="right-controls">
             <button
-              className="btn btn-secondary"
+              className="btn btn-glass"
               onClick={handleRun}
               disabled={running || !activeEnvironment}
-              title="Execute SQL against isolated shadow container"
+              title="Execute SQL query against active container"
             >
-              <Play size={14} />
+              <Play size={14} className="text-emerald" />
               <span>Execute Query</span>
             </button>
             <button
-              className="btn btn-warning"
+              className="btn btn-amber glow-amber"
               onClick={handleMigrate}
               disabled={running || !activeEnvironment}
-              title="Apply Table Merge Migration"
+              title="Apply Table Merge Migration to shadow DB"
             >
-              <GitMerge size={14} />
+              <GitMerge size={15} />
               <span>Apply Migration to Shadow DB</span>
             </button>
           </div>
         </div>
 
+        {/* AST Analysis Drawer */}
         {astReport && (
-          <div className={`ast-report-box risk-${astReport.riskLevel.toLowerCase()}`}>
-            <div className="ast-header">
-              <div className="ast-title">
-                <ShieldAlert size={16} />
-                <span>AST Pre-Flight Risk: <strong>{astReport.riskLevel}</strong> ({astReport.statementsCount} statements)</span>
+          <div className={`ast-report-card ast-risk-${astReport.riskLevel.toLowerCase()}`}>
+            <div className="ast-card-header">
+              <div className="ast-risk-badge-group">
+                <ShieldAlert size={18} />
+                <span className="ast-title-text">AST Pre-Flight Risk Assessment:</span>
+                <span className={`risk-badge-pill pill-${astReport.riskLevel.toLowerCase()}`}>
+                  {astReport.riskLevel}
+                </span>
+                <span className="ast-stmt-count text-muted">({astReport.statementsCount} statements parsed)</span>
               </div>
-              <button className="preset-btn" onClick={() => setAstReport(null)}>Dismiss</button>
+              <button className="dismiss-btn" onClick={() => setAstReport(null)}>Dismiss</button>
             </div>
-            {astReport.warnings.map((w, idx) => (
-              <div key={idx} className={`ast-warning-item warn-${w.severity.toLowerCase()}`}>
-                <div className="warn-title">{w.title}</div>
-                <div className="warn-desc">{w.description}</div>
-                <div className="warn-rec"><strong>Recommendation:</strong> {w.recommendation}</div>
-              </div>
-            ))}
+
+            <div className="ast-card-warnings">
+              {astReport.warnings.map((w, idx) => (
+                <div key={idx} className={`ast-warn-row warn-border-${w.severity.toLowerCase()}`}>
+                  <div className="warn-row-top">
+                    <span className="warn-icon-title">
+                      <AlertCircle size={14} />
+                      <strong>{w.title}</strong>
+                    </span>
+                    <span className="warn-entity-tag mono">{w.affectedEntity}</span>
+                  </div>
+                  <p className="warn-description">{w.description}</p>
+                  <div className="warn-advice">
+                    <strong>Expand/Contract Guidance:</strong> {w.recommendation}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 
+        {/* Execution Output Panel */}
         {result && (
-          <div className={`query-output ${result.success ? 'output-success' : 'output-error'}`}>
-            <div className="output-header">
-              <div className="output-status">
+          <div className={`result-panel ${result.success ? 'result-success-theme' : 'result-error-theme'}`}>
+            <div className="result-header">
+              <div className="result-status-group">
                 {result.success ? (
                   <>
-                    <CheckCircle size={16} className="text-success" />
-                    <span>Query Executed Successfully ({result.executionTimeMs}ms)</span>
+                    <CheckCircle size={16} className="text-emerald" />
+                    <span className="result-status-text">Query Succeeded</span>
+                    <span className="execution-badge mono">{result.executionTimeMs}ms</span>
                   </>
                 ) : (
                   <>
-                    <AlertTriangle size={16} className="text-danger" />
-                    <span>SQL Execution Error ({result.executionTimeMs}ms)</span>
+                    <AlertTriangle size={16} className="text-rose" />
+                    <span className="result-status-text text-rose">SQL Execution Error</span>
+                    <span className="execution-badge execution-badge-err mono">{result.executionTimeMs}ms</span>
                   </>
                 )}
               </div>
-              {result.sqlState && <span className="sql-state">SQLSTATE: {result.sqlState}</span>}
+              {result.sqlState && <span className="sql-state-badge mono">SQLSTATE: {result.sqlState}</span>}
             </div>
 
             {result.success ? (
               result.columns && result.columns.length > 0 ? (
-                <div className="table-responsive">
-                  <table className="result-table">
+                <div className="result-grid-scroll">
+                  <table className="styled-data-table">
                     <thead>
                       <tr>
                         {result.columns.map((c) => (
@@ -257,7 +328,9 @@ VALUES (1, 'Jane', 'Doe', '+1-555-9000', 'West St', 'Legacy client write');
                       {result.rows.map((row, idx) => (
                         <tr key={idx}>
                           {result.columns.map((c) => (
-                            <td key={c}>{String(row[c] !== null && row[c] !== undefined ? row[c] : 'NULL')}</td>
+                            <td key={c} className="mono">
+                              {String(row[c] !== null && row[c] !== undefined ? row[c] : 'NULL')}
+                            </td>
                           ))}
                         </tr>
                       ))}
@@ -265,10 +338,15 @@ VALUES (1, 'Jane', 'Doe', '+1-555-9000', 'West St', 'Legacy client write');
                   </table>
                 </div>
               ) : (
-                <div className="output-text">Rows affected: {result.rowsAffected}</div>
+                <div className="affected-rows-pill mono">
+                  Rows Affected: <strong>{result.rowsAffected}</strong>
+                </div>
               )
             ) : (
-              <div className="error-message mono">{result.errorMessage}</div>
+              <div className="error-console-box mono">
+                <div className="error-prefix">POSTGRES_EXCEPTION:</div>
+                <div className="error-body">{result.errorMessage}</div>
+              </div>
             )}
           </div>
         )}

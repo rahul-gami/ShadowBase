@@ -4,6 +4,7 @@ import EnvironmentSection from './components/EnvironmentSection';
 import EditorSection from './components/EditorSection';
 import MetricsSection from './components/MetricsSection';
 import ConsoleSection from './components/ConsoleSection';
+import ArchitectureModal from './components/ArchitectureModal';
 import { api } from './api/client';
 import './App.css';
 
@@ -14,6 +15,7 @@ export default function App() {
   const [events, setEvents] = useState([]);
   const [systemStatus, setSystemStatus] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [isArchOpen, setIsArchOpen] = useState(false);
 
   const fetchStatusAndEnvironments = useCallback(async () => {
     try {
@@ -161,15 +163,23 @@ export default function App() {
   const activeEnvironment = environments.find((e) => e.id === selectedEnvId) || null;
 
   return (
-    <div className="app-container">
+    <div className="app-shell">
+      {/* Background Ambient Glows */}
+      <div className="ambient-glow glow-top-left"></div>
+      <div className="ambient-glow glow-top-right"></div>
+      <div className="ambient-glow glow-center"></div>
+
       <Header
         systemStatus={systemStatus}
         onRefresh={fetchStatusAndEnvironments}
         loading={loading}
+        onOpenArchitecture={() => setIsArchOpen(true)}
+        activeEnv={activeEnvironment}
       />
 
-      <main className="main-content">
-        <div className="layout-top">
+      <main className="main-viewport">
+        {/* Dynamic Environments Section */}
+        <section className="viewport-row">
           <EnvironmentSection
             environments={environments}
             selectedEnvId={selectedEnvId}
@@ -177,10 +187,11 @@ export default function App() {
             onCreateEnv={handleCreateEnvironment}
             onDestroyEnv={handleDestroyEnvironment}
           />
-        </div>
+        </section>
 
-        <div className="layout-grid">
-          <div className="col-left">
+        {/* Workbench: Monaco Editor + Live Metrics */}
+        <section className="viewport-grid">
+          <div className="grid-left-col">
             <EditorSection
               activeEnvironment={activeEnvironment}
               onExecuteQuery={handleExecuteQuery}
@@ -188,7 +199,7 @@ export default function App() {
             />
           </div>
 
-          <div className="col-right">Did you find his way to kill meDid you find his way to kill me did you find his way to kill me
+          <div className="grid-right-col">
             <MetricsSection
               metrics={metrics}
               activeEnvironment={activeEnvironment}
@@ -196,20 +207,35 @@ export default function App() {
               onResetMetrics={handleResetMetrics}
             />
           </div>
-        </div>
+        </section>
 
-        <div className="layout-bottom">
+        {/* Live Terminal & Exception Stream */}
+        <section className="viewport-row">
           <ConsoleSection events={events} />
-        </div>
+        </section>
       </main>
 
-      <footer className="footer">
-        <span>ShadowBase &copy; 2026 Infotact Solutions &bull; Project 3: Zero-Downtime Schema Migration Sandbox</span>
-        <div className="footer-links">
-          <span>Backend: http://localhost:8081</span>
-          <span>Docker Engine: Testcontainers 1.20.4</span>
+      <footer className="footer-glass">
+        <div className="footer-left">
+          <span className="footer-copy">
+            <strong>ShadowBase</strong> &bull; Zero-Downtime Schema Migration Sandbox &bull; Infotact Solutions Project 3
+          </span>
+        </div>
+        <div className="footer-right">
+          <span className="footer-badge">Docker Testcontainers 1.20</span>
+          <span className="footer-badge">Debezium CDC + Kafka</span>
+          <span className="footer-badge">JSqlParser AST</span>
+          <span className="footer-badge">React 19 & Monaco</span>
         </div>
       </footer>
+
+      {/* Interactive System Architecture Pipeline Modal */}
+      <ArchitectureModal
+        isOpen={isArchOpen}
+        onClose={() => setIsArchOpen(false)}
+        activeEnv={activeEnvironment}
+        metrics={metrics}
+      />
     </div>
   );
 }

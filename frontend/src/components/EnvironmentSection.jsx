@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, Box, CheckCircle2 } from 'lucide-react';
+import { Plus, Trash2, Box, CheckCircle2, Copy, Check, Server, Sparkles } from 'lucide-react';
 
 export default function EnvironmentSection({
   environments,
@@ -10,6 +10,7 @@ export default function EnvironmentSection({
 }) {
   const [newEnvName, setNewEnvName] = useState('');
   const [creating, setCreating] = useState(false);
+  const [copiedField, setCopiedField] = useState(null);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -22,63 +23,112 @@ export default function EnvironmentSection({
     }
   };
 
+  const handleCopy = (text, fieldKey, e) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(text);
+    setCopiedField(fieldKey);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
   return (
-    <div className="card environment-section">
-      <div className="card-header">
-        <div className="card-title-group">
-          <Box className="card-icon" size={18} />
-          <h3>Dynamic Environments (Testcontainers API)</h3>
+    <div className="glass-card env-section">
+      <div className="card-top-glow"></div>
+      <div className="card-header-styled">
+        <div className="header-title-flex">
+          <div className="icon-badge badge-blue">
+            <Box size={18} />
+          </div>
+          <div>
+            <h3>Dynamic Environments & Isolated Clones</h3>
+            <p>Programmatic Dockerized PostgreSQL sandboxes via Testcontainers Java API</p>
+          </div>
         </div>
-        <span className="count-pill">{environments.length} Active</span>
+        <div className="header-meta-flex">
+          <span className="live-pill">
+            <span className="pulse-blue"></span>
+            {environments.length} Active {environments.length === 1 ? 'Clone' : 'Clones'}
+          </span>
+        </div>
       </div>
 
-      <div className="card-body">
-        <form onSubmit={handleCreate} className="create-env-form">
-          <input
-            type="text"
-            className="input"
-            placeholder="Environment name (e.g. Shadow-Test-Clone-1)"
-            value={newEnvName}
-            onChange={(e) => setNewEnvName(e.target.value)}
-            disabled={creating}
-          />
-          <button type="submit" className="btn btn-primary" disabled={creating}>
-            <Plus size={16} />
-            <span>{creating ? 'Spawning Container...' : 'Spin Up Shadow DB'}</span>
+      <div className="card-content">
+        <form onSubmit={handleCreate} className="create-env-bar">
+          <div className="input-group">
+            <Server size={16} className="input-icon text-muted" />
+            <input
+              type="text"
+              className="styled-input"
+              placeholder="Give your shadow environment a name (e.g. Test-Migration-Clone-1)..."
+              value={newEnvName}
+              onChange={(e) => setNewEnvName(e.target.value)}
+              disabled={creating}
+            />
+          </div>
+          <button type="submit" className="btn btn-emerald glow-emerald" disabled={creating}>
+            {creating ? (
+              <>
+                <Sparkles size={16} className="spin-smooth" />
+                <span>Virtualizing Sandbox Container...</span>
+              </>
+            ) : (
+              <>
+                <Plus size={16} />
+                <span>Spin Up Shadow DB</span>
+              </>
+            )}
           </button>
         </form>
 
         {environments.length === 0 ? (
-          <div className="empty-state">
-            <Box size={36} className="empty-icon" />
-            <p>No active shadow database containers.</p>
-            <span>Click "Spin Up Shadow DB" to programmatically launch an isolated PostgreSQL container.</span>
+          <div className="empty-sandbox-card">
+            <div className="empty-visual">
+              <Box size={44} className="text-cyan empty-box-anim" />
+              <div className="empty-rings"></div>
+            </div>
+            <h4>No Active Shadow Databases</h4>
+            <p>Click "Spin Up Shadow DB" above to dynamically provision an isolated PostgreSQL 17 container initialized with base schema.</p>
+            <div className="quick-start-buttons">
+              <button
+                type="button"
+                className="btn btn-glass-sm"
+                onClick={() => onCreateEnv('Shadow-Staging-Sandbox')}
+                disabled={creating}
+              >
+                Launch "Shadow-Staging-Sandbox"
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="env-grid">
+          <div className="env-cards-grid">
             {environments.map((env) => {
               const isSelected = env.id === selectedEnvId;
+              const isMerged = env.migrationApplied;
+
               return (
                 <div
                   key={env.id}
-                  className={`env-card ${isSelected ? 'selected' : ''}`}
+                  className={`env-item-card ${isSelected ? 'selected-glow' : ''}`}
                   onClick={() => onSelectEnv(env.id)}
                 >
-                  <div className="env-header">
-                    <div className="env-title">
-                      <span className="env-name">{env.name}</span>
-                      <span className="env-id">{env.id}</span>
+                  <div className="env-item-header">
+                    <div className="env-item-identity">
+                      <div className="env-name-row">
+                        <span className="env-item-name">{env.name}</span>
+                        {isSelected && <span className="active-tag">Active Target</span>}
+                      </div>
+                      <span className="env-item-id mono">{env.id}</span>
                     </div>
-                    <div className="env-actions">
-                      <span className="badge badge-success">
+
+                    <div className="env-item-actions">
+                      <span className="status-badge-ready">
                         <CheckCircle2 size={12} /> {env.status}
                       </span>
                       <button
-                        className="btn-danger-icon"
-                        title="Destroy Container"
+                        className="btn-delete-card"
+                        title="Teardown & Clean Container"
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (confirm(`Destroy container for ${env.name}?`)) {
+                          if (confirm(`Teardown and destroy isolated container for ${env.name}?`)) {
                             onDestroyEnv(env.id);
                           }
                         }}
@@ -88,32 +138,42 @@ export default function EnvironmentSection({
                     </div>
                   </div>
 
-                  <div className="env-details">
-                    <div className="detail-row">
-                      <span className="detail-label">Host / Port:</span>
-                      <span className="detail-value">{env.host}:{env.port}</span>
+                  <div className="env-item-body">
+                    <div className="meta-row">
+                      <span className="meta-label">Endpoint:</span>
+                      <div className="meta-value-group">
+                        <span className="meta-val mono">{env.host}:{env.port}</span>
+                        <button
+                          className="copy-tiny-btn"
+                          onClick={(e) => handleCopy(`${env.host}:${env.port}`, `endpoint-${env.id}`, e)}
+                          title="Copy host and port"
+                        >
+                          {copiedField === `endpoint-${env.id}` ? <Check size={12} className="text-emerald" /> : <Copy size={12} />}
+                        </button>
+                      </div>
                     </div>
-                    <div className="detail-row">
-                      <span className="detail-label">Container:</span>
-                      <span className="detail-value mono">{env.containerId?.substring(0, 12)}</span>
+
+                    <div className="meta-row">
+                      <span className="meta-label">Container ID:</span>
+                      <span className="meta-val mono text-muted">{env.containerId?.substring(0, 12)}</span>
                     </div>
-                    <div className="detail-row">
-                      <span className="detail-label">Database:</span>
-                      <span className="detail-value">{env.databaseName}</span>
-                    </div>
-                    <div className="detail-row">
-                      <span className="detail-label">Migration:</span>
-                      <span className={`detail-value ${env.migrationApplied ? 'text-warning' : 'text-muted'}`}>
-                        {env.migrationApplied ? 'Tables Merged (user_profiles dropped)' : 'Baseline Schema'}
+
+                    <div className="meta-row">
+                      <span className="meta-label">Migration State:</span>
+                      <span className={`meta-val ${isMerged ? 'state-merged' : 'state-baseline'}`}>
+                        {isMerged ? 'Tables Merged (user_profiles dropped)' : 'Baseline Schema Active'}
                       </span>
                     </div>
                   </div>
 
-                  <div className="env-tables">
-                    <span className="tables-label">Tables ({env.tables?.length || 0}):</span>
-                    <div className="table-pills">
+                  <div className="env-item-footer">
+                    <span className="footer-label">Introspected Schema:</span>
+                    <div className="schema-pill-list">
                       {(env.tables || []).map((t) => (
-                        <span key={t} className={`table-pill ${t === 'user_profiles' ? 'pill-profile' : ''}`}>
+                        <span
+                          key={t}
+                          className={`schema-pill ${t === 'user_profiles' ? 'pill-profile-alert' : 'pill-user-safe'}`}
+                        >
                           {t}
                         </span>
                       ))}
