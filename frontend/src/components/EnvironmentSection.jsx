@@ -1,5 +1,17 @@
 import { useState } from 'react';
-import { Plus, Trash2, Box, CheckCircle2, Copy, Check, Server, Sparkles } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  Box,
+  CheckCircle2,
+  Copy,
+  Check,
+  Server,
+  Sparkles,
+  AlertTriangle,
+  Loader2,
+  StopCircle,
+} from 'lucide-react';
 
 export default function EnvironmentSection({
   environments,
@@ -7,6 +19,8 @@ export default function EnvironmentSection({
   onSelectEnv,
   onCreateEnv,
   onDestroyEnv,
+  apiError = false,
+  onRetry,
 }) {
   const [newEnvName, setNewEnvName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -28,6 +42,35 @@ export default function EnvironmentSection({
     navigator.clipboard.writeText(text);
     setCopiedField(fieldKey);
     setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const renderStatusBadge = (status) => {
+    switch (status?.toUpperCase()) {
+      case 'READY':
+        return (
+          <span className="status-badge-ready">
+            <CheckCircle2 size={12} /> READY
+          </span>
+        );
+      case 'INITIALIZING':
+        return (
+          <span className="status-badge-initializing">
+            <Loader2 size={12} className="spin-smooth" /> INITIALIZING
+          </span>
+        );
+      case 'FAILED':
+        return (
+          <span className="status-badge-failed">
+            <AlertTriangle size={12} /> FAILED
+          </span>
+        );
+      default:
+        return (
+          <span className="status-badge-stopped">
+            <StopCircle size={12} /> {status || 'STOPPED'}
+          </span>
+        );
+    }
   };
 
   return (
@@ -61,10 +104,10 @@ export default function EnvironmentSection({
               placeholder="Give your shadow environment a name (e.g. Test-Migration-Clone-1)..."
               value={newEnvName}
               onChange={(e) => setNewEnvName(e.target.value)}
-              disabled={creating}
+              disabled={creating || apiError}
             />
           </div>
-          <button type="submit" className="btn btn-emerald glow-emerald" disabled={creating}>
+          <button type="submit" className="btn btn-emerald glow-emerald" disabled={creating || apiError}>
             {creating ? (
               <>
                 <Sparkles size={16} className="spin-smooth" />
@@ -79,7 +122,18 @@ export default function EnvironmentSection({
           </button>
         </form>
 
-        {environments.length === 0 ? (
+        {apiError ? (
+          <div className="api-error-card">
+            <AlertTriangle size={36} className="text-rose" />
+            <h4>Backend Service Disconnected</h4>
+            <p>Cannot reach ShadowBase API at http://localhost:8081. Verify that the Spring Boot backend server is active and accessible.</p>
+            {onRetry && (
+              <button type="button" className="btn btn-glass-sm" onClick={onRetry}>
+                Retry Connection
+              </button>
+            )}
+          </div>
+        ) : environments.length === 0 ? (
           <div className="empty-sandbox-card">
             <div className="empty-visual">
               <Box size={44} className="text-cyan empty-box-anim" />
@@ -120,9 +174,7 @@ export default function EnvironmentSection({
                     </div>
 
                     <div className="env-item-actions">
-                      <span className="status-badge-ready">
-                        <CheckCircle2 size={12} /> {env.status}
-                      </span>
+                      {renderStatusBadge(env.status)}
                       <button
                         className="btn-delete-card"
                         title="Teardown & Clean Container"
@@ -137,6 +189,13 @@ export default function EnvironmentSection({
                       </button>
                     </div>
                   </div>
+
+                  {env.initializationError && (
+                    <div className="initialization-error-banner" title={env.initializationError}>
+                      <AlertTriangle size={12} />
+                      <span className="mono truncate">{env.initializationError}</span>
+                    </div>
+                  )}
 
                   <div className="env-item-body">
                     <div className="meta-row">
@@ -155,7 +214,7 @@ export default function EnvironmentSection({
 
                     <div className="meta-row">
                       <span className="meta-label">Container ID:</span>
-                      <span className="meta-val mono text-muted">{env.containerId?.substring(0, 12)}</span>
+                      <span className="meta-val mono text-muted">{env.containerId?.substring(0, 12) || 'N/A'}</span>
                     </div>
 
                     <div className="meta-row">

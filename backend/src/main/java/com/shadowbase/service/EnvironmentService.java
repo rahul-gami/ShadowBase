@@ -52,28 +52,48 @@ public class EnvironmentService {
                 .withUsername("shadow_user")
                 .withPassword("shadow_pass");
 
-        container.start();
-
-        String containerId = container.getContainerId();
-        String host = container.getHost();
-        int port = container.getFirstMappedPort();
-        String jdbcUrl = container.getJdbcUrl();
-        Instant now = Instant.now();
-
         ShadowEnvironment env = new ShadowEnvironment(
-                id, envName, containerId, "READY", host, port,
-                container.getDatabaseName(), container.getUsername(), container.getPassword(),
-                jdbcUrl, now
+                id, envName, null, "INITIALIZING", null, 0,
+                "shadowbase_shadow", "shadow_user", "shadow_pass",
+                null, Instant.now()
         );
 
-        instances.put(id, new RunningInstance(container, env));
+        try {
+            container.start();
 
-        // Initialize base schema
-        initializeBaseSchema(id);
-        refreshTableList(id);
+            String containerId = container.getContainerId();
+            String host = container.getHost();
+            int port = container.getFirstMappedPort();
+            String jdbcUrl = container.getJdbcUrl();
 
-        log.info("Environment {} initialized successfully on port {} with JDBC URL {}", id, port, jdbcUrl);
-        return env;
+            env.setContainerId(containerId);
+            env.setHost(host);
+            env.setPort(port);
+            env.setJdbcUrl(jdbcUrl);
+
+            instances.put(id, new RunningInstance(container, env));
+
+            // Initialize base schema and table list
+            initializeBaseSchema(id);
+            refreshTableList(id);
+
+            // Mark READY only after BOTH container startup AND schema initialization succeed
+            env.setStatus("READY");
+            log.info("Environment {} initialized successfully and marked READY on port {}", id, port);
+            return env;
+
+        } catch (Exception e) {
+            log.error("Failed to provision environment {}: {}", id, e.getMessage(), e);
+            env.setStatus("FAILED");
+            env.setInitializationError("Failed to initialize baseline schema: " + e.getMessage());
+            try {
+                container.stop();
+            } catch (Exception stopEx) {
+                log.warn("Error stopping failed container {}: {}", id, stopEx.getMessage());
+            }
+            instances.remove(id);
+            throw new IllegalStateException("Environment initialization failed: " + e.getMessage(), e);
+        }
     }
 
     public List<ShadowEnvironment> listEnvironments() {
@@ -122,19 +142,15 @@ public class EnvironmentService {
             return QueryResult.error(sql, "SQL query cannot be empty", null, null, 0);
         }
 
-        boolean isSelect = cleanSql.toLowerCase().startsWith("select")
-                || cleanSql.toLowerCase().startsWith("show")
-                || cleanSql.toLowerCase().startsWith("explain")
-                || cleanSql.toLowerCase().startsWith("with");
-
         try (Connection conn = DriverManager.getConnection(
                 inst.metadata.getJdbcUrl(),
                 inst.metadata.getUsername(),
                 inst.metadata.getPassword())) {
 
             try (Statement stmt = conn.createStatement()) {
-                if (isSelect) {
-                    try (ResultSet rs = stmt.executeQuery(cleanSql)) {
+                boolean hasResultSet = stmt.execute(cleanSql);
+                if (hasResultSet) {
+                    try (ResultSet rs = stmt.getResultSet()) {
                         ResultSetMetaData md = rs.getMetaData();
                         int colCount = md.getColumnCount();
                         List<String> columns = new ArrayList<>();
@@ -154,7 +170,7 @@ public class EnvironmentService {
                         return QueryResult.success(cleanSql, rows.size(), columns, rows, duration);
                     }
                 } else {
-                    int affected = stmt.executeUpdate(cleanSql);
+                    int affected = stmt.getUpdateCount();
                     long duration = System.currentTimeMillis() - start;
                     refreshTableList(id);
                     return QueryResult.success(cleanSql, affected, Collections.emptyList(), Collections.emptyList(), duration);
@@ -229,6 +245,7 @@ public class EnvironmentService {
             }
         } catch (Exception e) {
             log.error("Failed to initialize base schema for {}: {}", id, e.getMessage(), e);
+            throw new IllegalStateException("Base schema initialization failed: " + e.getMessage(), e);
         }
     }
 

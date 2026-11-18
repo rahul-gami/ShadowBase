@@ -18,6 +18,7 @@ public class ShadowEnvironment {
     private List<String> tables;
     private boolean migrationApplied;
     private String lastMigrationError;
+    private String initializationError;
 
     public ShadowEnvironment() {
     }
@@ -148,5 +149,13 @@ public class ShadowEnvironment {
 
     public void setLastMigrationError(String lastMigrationError) {
         this.lastMigrationError = lastMigrationError;
+    }
+
+    public String getInitializationError() {
+        return initializationError;
+    }
+
+    public void setInitializationError(String initializationError) {
+        this.initializationError = initializationError;
     }
 }

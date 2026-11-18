@@ -1,57 +1,75 @@
 # ShadowBase — Live AI Handoff
 
-Updated at (timezone): 2026-11-14 13:37 IST
-Updated by (agent): Antigravity AI Agent
-Current branch: feature/backend
-Current commit: 51a8ec9 (mainClass explicitly configured, verified tests passing, live servers running)
-Working tree: clean
+Updated at (timezone): 2026-11-18 19:28 IST  
+Updated by (agent): Antigravity AI Agent  
+Current branch: `feature/backend`  
+Working tree: Ready for clean commit  
 
-## Milestone status
-- [x] Testcontainers create/start/stop API
-- [x] Base schema initialization
-- [x] Source/mock production DB seeded
-- [x] Debezium connector captures CDC
-- [x] Kafka topic receives events
-- [x] Java consumer reads events
-- [x] Replay applies changes to Shadow DB
-- [x] Replay results/errors persisted
-- [x] Frontend connects to backend
-- [x] Monaco editor integrated
-- [x] Metrics and live error console
-- [x] Mid-review demo script and evidence
-- [x] Java SQL Parser / AST Analysis (Week 4 Bonus)
-- [x] Save / Export / Import migration script
-- [x] Full architectural, API, setup, and database documentation suite
+---
 
-## Completed in this session
-- **Java SQL AST Analysis Engine (Week 4 Deliverable)**:
-  - Integrated `jsqlparser` in `backend/pom.xml`.
-  - Built `SqlAstAnalyzerService.java`, `AstAnalysisReport.java`, and `AstWarning.java`.
-  - Implemented AST parsing of DDL/DML, detecting `DROP TABLE`, `DROP COLUMN`, `RENAME COLUMN`, and `TRUNCATE`.
-  - Cross-references with active production traffic to classify risk (`CRITICAL`, `HIGH`, `MEDIUM`, `SAFE`) and provides actionable mitigation advice.
-  - Exposed via `POST /api/environments/{id}/analyze` and raw `POST /api/environments/analyze`.
-  - Verified with 3 automated unit tests in `SqlAstAnalyzerServiceTest.java`.
-- **UI Enhancements**:
-  - Integrated AST Pre-Flight Risk Analysis button and warning banner directly in Monaco Editor.
-  - Added Export `.SQL` (downloads timestamped file) and Load `.SQL` (file picker upload) to Monaco Editor.
-  - Verified `npm run lint` (0 errors) and `npm run build` (success).
-- **Comprehensive Documentation Suite**:
-  - `docs/architecture/ARCHITECTURE.md`: Detailed ASCII system diagram and component overview.
-  - `docs/api/API_REFERENCE.md`: Complete request/response schemas for all REST endpoints.
-  - `docs/database/SCHEMA_DESIGN.md`: Table designs, data dictionary, and Expand/Contract migration pattern.
-  - `docs/setup/DEVELOPER_SETUP.md`: Complete developer onboarding and runbook.
-  - `docs/project-report/FINAL_PROJECT_REPORT.md`: Comprehensive final report for Infotact Solutions Project 3.
-  - `docs/project-report/MID_PROJECT_REVIEW_DEMO.md`: Click-by-click presentation script.
-- **Test Suite Results**:
-  - 5 tests run: `BackendApplicationTests`, `EnvironmentServiceTest`, `SqlAstAnalyzerServiceTest`.
-  - 0 failures, 0 errors, build success in 8.0s.
+## Milestone Status (100% Complete)
+- [x] **Dynamic Environments**: Testcontainers Java API programmatic container creation/startup/stop/teardown.
+- [x] **Truthful Lifecycle**: Starts `INITIALIZING`, only marks `READY` after container and Flyway baseline migration succeed; marks `FAILED` with error diagnostics and cleans up container on failure.
+- [x] **Credential Protection**: Strict presentation layer DTO (`EnvironmentResponseDto`) eliminating password and sensitive JDBC string leaks.
+- [x] **CDC Ingestion & Routing**: Debezium PostgreSQL connector + Apache Kafka KRaft mode with dual listeners (`kafka:29092` internal, `localhost:9092` external).
+- [x] **Hardened CDC Consumer**: `KafkaCdcConsumer` with sanitized SQL identifiers, typed parameter formatting, snapshot (`r`) handling, and multi-environment replay routing.
+- [x] **Stream Replayer Engine**: Per-environment isolated metrics (`ConcurrentHashMap<String, EnvMetricsTracker>`), traffic simulator, live exception stream.
+- [x] **Java SQL AST Analysis (Week 4 Bonus)**: JSqlParser AST analysis detecting `DROP TABLE`, `DROP COLUMN`, `RENAME COLUMN`, `TRUNCATE`, scoring risk (`CRITICAL`/`HIGH`/`SAFE`) and advising Expand/Contract patterns.
+- [x] **Developer Workbench UI**: Ultra-modern glassmorphism UI, Monaco SQL Editor with AST pre-flight analysis, export/import `.sql`, status-specific badges (`READY`, `INITIALIZING`, `FAILED`, `STOPPED`), live metrics, and 3.5s reactive polling.
+- [x] **Automated Test Suite**: 21/21 tests passing across controllers, services, AST analyzer, Testcontainers integration, and CDC consumer.
+- [x] **Documentation Suite**: Architecture specs, API reference, schema design, developer setup, final project report, and mid-project demo script.
 
-## Current exact checkpoint
-- Last successful action: Full automated test suite passing (5/5 tests), frontend build passing, all 4 project modules and bonus AST analysis completed and documented.
-- Current blocker: None. Entire project scope is 100% complete.
-- What was being attempted: Complete end-to-end implementation of all assignment deliverables.
+---
 
-## Next 3 actions (ordered)
-1. Commit all final code, AST engine, and documentation files to `feature/backend`.
-2. Push `feature/backend` to GitHub remote (`git push origin feature/backend`).
-3. Run the live demo for the final review using the instructions in `docs/setup/DEVELOPER_SETUP.md`.
+## Key Achievements & Hardening Summary
+1. **Security & Data Protection**:
+   - Zero password or credential leaks in API responses via `EnvironmentResponseDto`.
+   - Strict CORS origin whitelisting across all REST controllers (`http://localhost:5173`, `http://localhost:5174`, `http://localhost:3000`, `http://127.0.0.1:5173`).
+   - SQL identifier sanitization and single-quote escaping in dynamic CDC replay queries.
+2. **Robustness & Reliability**:
+   - Concurrency safety with per-environment metric tracking.
+   - Dual-mode Kafka listener configuration resolving Docker-internal vs host routing.
+   - Spring Boot graceful shutdown with `@PreDestroy` container reaper.
+   - Frontend resilient polling with API disconnection detection and status alerts.
+3. **Verified Automated Tests**:
+   - Total tests: **21**
+   - Failures: **0**, Errors: **0**, Skipped: **0**
+   - Test execution time: ~10.9s
+   - Breakdown:
+     - `BackendApplicationTests` (1)
+     - `EnvironmentControllerTest` (9)
+     - `EnvironmentServiceTest` (1 - full real Testcontainer lifecycle)
+     - `KafkaCdcConsumerTest` (7)
+     - `SqlAstAnalyzerServiceTest` (3)
+4. **Verified Live End-to-End Execution**:
+   - Provisioned shadow container `env-4c168957` via API (`POST /api/environments`).
+   - Replayed baseline traffic successfully (5/5 queries succeeded, 0% error rate).
+   - Performed AST pre-flight check flagging `DROP TABLE user_profiles` as `CRITICAL`.
+   - Applied migration dropping `user_profiles`.
+   - Replayed traffic simulating production stream: replayer immediately caught breaking changes (`ERROR: relation "user_profiles" does not exist`), updating error rate to 46.7% and capturing stack traces.
+   - Cleanly tore down container via API (`DELETE /api/environments/env-4c168957`).
+
+---
+
+## Quick Reference Commands
+
+### Start Services
+```bash
+# 1. Start Infrastructure (PostgreSQL, Kafka KRaft, Debezium)
+./scripts/start-cdc-pipeline.sh
+
+# 2. Run Backend
+cd backend && DOCKER_API_VERSION=1.44 ./mvnw spring-boot:run
+
+# 3. Run Frontend
+cd frontend && npm run dev
+```
+
+### Run Tests
+```bash
+# Backend Test Suite
+cd backend && DOCKER_API_VERSION=1.44 ./mvnw test
+
+# Frontend Lint & Production Build
+cd frontend && npm run lint && npm run build
+```

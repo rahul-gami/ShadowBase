@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Header from './components/Header';
 import EnvironmentSection from './components/EnvironmentSection';
 import EditorSection from './components/EditorSection';
@@ -16,14 +16,28 @@ export default function App() {
   const [systemStatus, setSystemStatus] = useState(null);
   const [loading, setLoading] = useState(false);
   const [isArchOpen, setIsArchOpen] = useState(false);
+  const [apiError, setApiError] = useState(false);
 
-  const fetchStatusAndEnvironments = useCallback(async () => {
+  const selectedEnvIdRef = useRef(selectedEnvId);
+  useEffect(() => {
+    selectedEnvIdRef.current = selectedEnvId;
+  }, [selectedEnvId]);
+
+  const refreshEnvironments = useCallback(async () => {
     try {
-      const status = await api.getSystemStatus().catch(() => ({ status: 'DOWN' }));
+      const [status, envs] = await Promise.all([
+        api.getSystemStatus().catch(() => ({ status: 'DOWN' })),
+        api.listEnvironments().catch(() => null),
+      ]);
       setSystemStatus(status);
 
-      const envs = await api.listEnvironments().catch(() => []);
+      if (envs === null) {
+        setApiError(true);
+        return;
+      }
+
       setEnvironments(envs);
+      setApiError(false);
 
       if (envs.length > 0) {
         setSelectedEnvId((current) => {
@@ -36,11 +50,13 @@ export default function App() {
         setSelectedEnvId(null);
       }
     } catch (err) {
-      console.error('Failed to load initial data:', err);
+      console.warn('Backend connection unavailable:', err);
+      setSystemStatus({ status: 'DOWN' });
+      setApiError(true);
     }
   }, []);
 
-  const fetchMetricsAndEvents = useCallback(async (envId) => {
+  const refreshMetricsAndEvents = useCallback(async (envId) => {
     if (!envId) return;
     try {
       const [m, ev] = await Promise.all([
@@ -50,52 +66,80 @@ export default function App() {
       if (m) setMetrics(m);
       if (ev) setEvents(ev);
     } catch (err) {
-      console.error('Failed to fetch metrics:', err);
+      console.warn('Metrics polling error for env', envId, err);
     }
   }, []);
 
+  // Periodic polling & initial load
   useEffect(() => {
     let ignore = false;
-    async function load() {
-      try {
-        const status = await api.getSystemStatus().catch(() => ({ status: 'DOWN' }));
-        if (!ignore) setSystemStatus(status);
 
-        const envs = await api.listEnvironments().catch(() => []);
-        if (!ignore) {
+    const poll = async () => {
+      try {
+        const [status, envs] = await Promise.all([
+          api.getSystemStatus().catch(() => ({ status: 'DOWN' })),
+          api.listEnvironments().catch(() => null),
+        ]);
+
+        if (ignore) return;
+
+        setSystemStatus(status);
+
+        if (envs === null) {
+          setApiError(true);
+        } else {
           setEnvironments(envs);
+          setApiError(false);
           if (envs.length > 0) {
-            setSelectedEnvId((cur) => cur || envs[0].id);
+            setSelectedEnvId((current) => (!current || !envs.some((e) => e.id === current) ? envs[0].id : current));
+          } else {
+            setSelectedEnvId(null);
+          }
+        }
+
+        const currentId = selectedEnvIdRef.current;
+        if (currentId && !ignore) {
+          const [m, ev] = await Promise.all([
+            api.getMetrics(currentId).catch(() => null),
+            api.getEvents(currentId, 50).catch(() => []),
+          ]);
+          if (!ignore) {
+            if (m) setMetrics(m);
+            if (ev) setEvents(ev);
           }
         }
       } catch (err) {
-        console.error(err);
+        if (!ignore) {
+          console.warn('Poll error:', err);
+          setApiError(true);
+        }
       }
-    }
-    load();
+    };
+
+    poll();
+    const intervalId = setInterval(poll, 3500);
+
     return () => {
       ignore = true;
+      clearInterval(intervalId);
     };
   }, []);
 
+  // Fetch metrics immediately on manual env switch
   useEffect(() => {
     if (!selectedEnvId) return;
     let ignore = false;
-    async function loadData() {
-      try {
-        const [m, ev] = await Promise.all([
-          api.getMetrics(selectedEnvId).catch(() => null),
-          api.getEvents(selectedEnvId, 50).catch(() => []),
-        ]);
-        if (!ignore) {
-          if (m) setMetrics(m);
-          if (ev) setEvents(ev);
-        }
-      } catch (err) {
-        console.error(err);
+
+    Promise.all([
+      api.getMetrics(selectedEnvId).catch(() => null),
+      api.getEvents(selectedEnvId, 50).catch(() => []),
+    ]).then(([m, ev]) => {
+      if (!ignore) {
+        if (m) setMetrics(m);
+        if (ev) setEvents(ev);
       }
-    }
-    loadData();
+    });
+
     return () => {
       ignore = true;
     };
@@ -105,7 +149,7 @@ export default function App() {
     setLoading(true);
     try {
       const newEnv = await api.createEnvironment(name);
-      await fetchStatusAndEnvironments();
+      await refreshEnvironments();
       setSelectedEnvId(newEnv.id);
     } catch (err) {
       alert(`Error creating environment: ${err.message}`);
@@ -118,7 +162,7 @@ export default function App() {
     setLoading(true);
     try {
       await api.destroyEnvironment(id);
-      await fetchStatusAndEnvironments();
+      await refreshEnvironments();
       if (selectedEnvId === id) {
         setSelectedEnvId(null);
         setMetrics(null);
@@ -133,15 +177,15 @@ export default function App() {
 
   const handleExecuteQuery = async (id, sql) => {
     const res = await api.executeQuery(id, sql);
-    await fetchStatusAndEnvironments();
-    await fetchMetricsAndEvents(id);
+    await refreshEnvironments();
+    await refreshMetricsAndEvents(id);
     return res;
   };
 
   const handleApplyMigration = async (id, sql) => {
     const res = await api.applyMigration(id, sql);
-    await fetchStatusAndEnvironments();
-    await fetchMetricsAndEvents(id);
+    await refreshEnvironments();
+    await refreshMetricsAndEvents(id);
     return res;
   };
 
@@ -151,13 +195,13 @@ export default function App() {
     if (res.recentEvents) {
       setEvents((prev) => [...res.recentEvents, ...prev].slice(0, 50));
     }
-    await fetchMetricsAndEvents(id);
+    await refreshMetricsAndEvents(id);
     return res;
   };
 
   const handleResetMetrics = async (id) => {
     await api.resetMetrics(id);
-    await fetchMetricsAndEvents(id);
+    await refreshMetricsAndEvents(id);
   };
 
   const activeEnvironment = environments.find((e) => e.id === selectedEnvId) || null;
@@ -171,7 +215,7 @@ export default function App() {
 
       <Header
         systemStatus={systemStatus}
-        onRefresh={fetchStatusAndEnvironments}
+        onRefresh={refreshEnvironments}
         loading={loading}
         onOpenArchitecture={() => setIsArchOpen(true)}
         activeEnv={activeEnvironment}
@@ -186,6 +230,8 @@ export default function App() {
             onSelectEnv={setSelectedEnvId}
             onCreateEnv={handleCreateEnvironment}
             onDestroyEnv={handleDestroyEnvironment}
+            apiError={apiError}
+            onRetry={refreshEnvironments}
           />
         </section>
 

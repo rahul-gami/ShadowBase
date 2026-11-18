@@ -555,6 +555,80 @@
   padding: 2px 8px;
   border-radius: 12px;
 }
+.status-badge-initializing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #38BDF8;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  padding: 2px 8px;
+  border-radius: 12px;
+  animation: pulse 2s infinite;
+}
+.status-badge-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #F87171;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+.status-badge-stopped {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94A3B8;
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+.api-error-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 24px;
+  background: rgba(239, 68, 68, 0.05);
+  border: 1px dashed rgba(239, 68, 68, 0.3);
+  border-radius: 12px;
+  margin-top: 16px;
+}
+.api-error-card h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #F87171;
+  margin: 12px 0 6px 0;
+}
+.api-error-card p {
+  font-size: 13px;
+  color: #94A3B8;
+  max-width: 480px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+.initialization-error-banner {
+  margin-top: 8px;
+  padding: 6px 10px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 6px;
+  font-size: 11px;
+  color: #FCA5A5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .btn-delete-card {
   background: transparent;
   border: none;

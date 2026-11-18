@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -17,38 +18,49 @@ import java.util.concurrent.atomic.AtomicReference;
 public class ReplayerService {
 
     private static final Logger log = LoggerFactory.getLogger(ReplayerService.class);
+    private static final int MAX_EVENTS_PER_ENV = 100;
 
     private final EnvironmentService environmentService;
 
-    private final AtomicInteger totalReplayed = new AtomicInteger(0);
-    private final AtomicInteger successCount = new AtomicInteger(0);
-    private final AtomicInteger errorCount = new AtomicInteger(0);
-    private final AtomicReference<String> latestError = new AtomicReference<>(null);
-    private final AtomicReference<Instant> lastReplayedAt = new AtomicReference<>(null);
-    private final Deque<ReplayEvent> recentEvents = new ConcurrentLinkedDeque<>();
-    private static final int MAX_EVENTS = 100;
+    private static class EnvMetricsTracker {
+        final AtomicInteger totalReplayed = new AtomicInteger(0);
+        final AtomicInteger successCount = new AtomicInteger(0);
+        final AtomicInteger errorCount = new AtomicInteger(0);
+        final AtomicReference<String> latestError = new AtomicReference<>(null);
+        final AtomicReference<Instant> lastReplayedAt = new AtomicReference<>(null);
+        final Deque<ReplayEvent> events = new ConcurrentLinkedDeque<>();
+    }
+
+    private final Map<String, EnvMetricsTracker> metricsByEnv = new ConcurrentHashMap<>();
 
     public ReplayerService(EnvironmentService environmentService) {
         this.environmentService = environmentService;
     }
 
+    private EnvMetricsTracker getTracker(String envId) {
+        String key = (envId != null && !envId.trim().isEmpty()) ? envId.trim() : "default";
+        return metricsByEnv.computeIfAbsent(key, k -> new EnvMetricsTracker());
+    }
+
     public ReplayEvent replayQuery(String envId, String sql, String table, String op) {
         QueryResult result = environmentService.executeQuery(envId, sql);
         Instant now = Instant.now();
-        lastReplayedAt.set(now);
-        totalReplayed.incrementAndGet();
+
+        EnvMetricsTracker tracker = getTracker(envId);
+        tracker.lastReplayedAt.set(now);
+        tracker.totalReplayed.incrementAndGet();
 
         String status;
         String errorMessage = null;
 
         if (result.isSuccess()) {
             status = "SUCCESS";
-            successCount.incrementAndGet();
+            tracker.successCount.incrementAndGet();
         } else {
             status = "ERROR";
             errorMessage = result.getErrorMessage();
-            errorCount.incrementAndGet();
-            latestError.set(errorMessage);
+            tracker.errorCount.incrementAndGet();
+            tracker.latestError.set(errorMessage);
         }
 
         ReplayEvent event = new ReplayEvent(
@@ -63,9 +75,9 @@ public class ReplayerService {
                 errorMessage
         );
 
-        recentEvents.addFirst(event);
-        while (recentEvents.size() > MAX_EVENTS) {
-            recentEvents.pollLast();
+        tracker.events.addFirst(event);
+        while (tracker.events.size() > MAX_EVENTS_PER_ENV) {
+            tracker.events.pollLast();
         }
 
         return event;
@@ -124,39 +136,84 @@ public class ReplayerService {
     }
 
     public ReplayMetricsSummary getMetrics(String envId) {
-        int total = totalReplayed.get();
-        int success = successCount.get();
-        int err = errorCount.get();
-        double errorRate = (total > 0) ? ((double) err / total) * 100.0 : 0.0;
+        if (envId != null && !envId.trim().isEmpty()) {
+            EnvMetricsTracker tracker = metricsByEnv.get(envId.trim());
+            if (tracker == null) {
+                return new ReplayMetricsSummary(0, 0, 0, 0.0, null, null, envId);
+            }
+            int total = tracker.totalReplayed.get();
+            int success = tracker.successCount.get();
+            int err = tracker.errorCount.get();
+            double errorRate = (total > 0) ? ((double) err / total) * 100.0 : 0.0;
+            return new ReplayMetricsSummary(
+                    total,
+                    success,
+                    err,
+                    Math.round(errorRate * 10.0) / 10.0,
+                    tracker.lastReplayedAt.get(),
+                    tracker.latestError.get(),
+                    envId
+            );
+        }
 
+        // Aggregate across all environments if envId is not specified
+        int aggTotal = 0;
+        int aggSuccess = 0;
+        int aggErrors = 0;
+        Instant latestTime = null;
+        String latestErr = null;
+
+        for (EnvMetricsTracker t : metricsByEnv.values()) {
+            aggTotal += t.totalReplayed.get();
+            aggSuccess += t.successCount.get();
+            aggErrors += t.errorCount.get();
+            Instant tTime = t.lastReplayedAt.get();
+            if (tTime != null && (latestTime == null || tTime.isAfter(latestTime))) {
+                latestTime = tTime;
+            }
+            if (t.latestError.get() != null) {
+                latestErr = t.latestError.get();
+            }
+        }
+
+        double errorRate = (aggTotal > 0) ? ((double) aggErrors / aggTotal) * 100.0 : 0.0;
         return new ReplayMetricsSummary(
-                total,
-                success,
-                err,
+                aggTotal,
+                aggSuccess,
+                aggErrors,
                 Math.round(errorRate * 10.0) / 10.0,
-                lastReplayedAt.get(),
-                latestError.get(),
-                envId
+                latestTime,
+                latestErr,
+                "all"
         );
     }
 
     public List<ReplayEvent> getRecentEvents(String envId, int limit) {
-        List<ReplayEvent> list = new ArrayList<>();
-        for (ReplayEvent event : recentEvents) {
-            if (envId == null || envId.equals(event.getEnvironmentId())) {
-                list.add(event);
+        if (envId != null && !envId.trim().isEmpty()) {
+            EnvMetricsTracker tracker = metricsByEnv.get(envId.trim());
+            if (tracker == null) return Collections.emptyList();
+            List<ReplayEvent> list = new ArrayList<>();
+            for (ReplayEvent e : tracker.events) {
+                list.add(e);
                 if (list.size() >= limit) break;
             }
+            return list;
         }
-        return list;
+
+        // Merge and sort events across all environments
+        List<ReplayEvent> all = new ArrayList<>();
+        for (EnvMetricsTracker t : metricsByEnv.values()) {
+            all.addAll(t.events);
+        }
+        all.sort((a, b) -> b.getTimestamp().compareTo(a.getTimestamp()));
+        return all.stream().limit(limit).toList();
     }
 
     public void resetMetrics(String envId) {
-        totalReplayed.set(0);
-        successCount.set(0);
-        errorCount.set(0);
-        latestError.set(null);
-        lastReplayedAt.set(null);
-        recentEvents.removeIf(e -> envId == null || envId.equals(e.getEnvironmentId()));
+        if (envId != null && !envId.trim().isEmpty()) {
+            metricsByEnv.remove(envId.trim());
+        } else {
+            metricsByEnv.clear();
+        }
     }
 }

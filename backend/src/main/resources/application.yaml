@@ -22,11 +22,12 @@ spring:
       group-id: shadowbase-replayer-group
       auto-offset-reset: earliest
     listener:
-      auto-startup: false
+      auto-startup: ${SHADOWBASE_KAFKA_ENABLED:false}
 
 shadowbase:
   kafka:
-    enabled: false
+    enabled: ${SHADOWBASE_KAFKA_ENABLED:false}
+    target-env-id: ${SHADOWBASE_KAFKA_TARGET_ENV:}
 
 server:
   port: 8081
