@@ -1,5 +1,6 @@
 package com.shadowbase.service;
 
+import com.shadowbase.model.MigrationRecord;
 import com.shadowbase.model.QueryResult;
 import com.shadowbase.model.ShadowEnvironment;
 import jakarta.annotation.PreDestroy;
@@ -195,33 +196,67 @@ public class EnvironmentService {
         }
 
         long start = System.currentTimeMillis();
+        boolean isNonTransactional = migrationSql.trim().toUpperCase().startsWith("VACUUM")
+                || migrationSql.trim().toUpperCase().startsWith("CREATE DATABASE")
+                || migrationSql.trim().toUpperCase().startsWith("DROP DATABASE");
+
         try (Connection conn = DriverManager.getConnection(
                 inst.metadata.getJdbcUrl(),
                 inst.metadata.getUsername(),
                 inst.metadata.getPassword())) {
 
-            conn.setAutoCommit(false);
+            conn.setAutoCommit(isNonTransactional);
             try (Statement stmt = conn.createStatement()) {
-                // Execute migration statements
                 stmt.execute(migrationSql);
-                conn.commit();
+                if (!isNonTransactional) {
+                    conn.commit();
+                }
                 long duration = System.currentTimeMillis() - start;
 
                 inst.metadata.setMigrationApplied(true);
                 inst.metadata.setLastMigrationError(null);
+                inst.metadata.getMigrationHistory().add(new MigrationRecord(
+                        "mig-" + System.currentTimeMillis(),
+                        Instant.now(),
+                        migrationSql.trim().substring(0, Math.min(migrationSql.trim().length(), 120)),
+                        duration,
+                        true,
+                        null
+                ));
                 refreshTableList(id);
 
                 return QueryResult.success(migrationSql, 1, List.of("status"), List.of(Map.of("status", "MIGRATION_SUCCESS")), duration);
             } catch (SQLException e) {
-                conn.rollback();
+                if (!isNonTransactional) {
+                    try {
+                        conn.rollback();
+                    } catch (SQLException ignored) {
+                    }
+                }
                 long duration = System.currentTimeMillis() - start;
                 inst.metadata.setLastMigrationError(e.getMessage());
+                inst.metadata.getMigrationHistory().add(new MigrationRecord(
+                        "mig-" + System.currentTimeMillis(),
+                        Instant.now(),
+                        migrationSql.trim().substring(0, Math.min(migrationSql.trim().length(), 120)),
+                        duration,
+                        false,
+                        e.getMessage()
+                ));
                 return QueryResult.error(migrationSql, e.getMessage(), e.getSQLState(), e.getErrorCode(), duration);
             }
 
         } catch (Exception e) {
             long duration = System.currentTimeMillis() - start;
             inst.metadata.setLastMigrationError(e.getMessage());
+            inst.metadata.getMigrationHistory().add(new MigrationRecord(
+                    "mig-" + System.currentTimeMillis(),
+                    Instant.now(),
+                    migrationSql.trim().substring(0, Math.min(migrationSql.trim().length(), 120)),
+                    duration,
+                    false,
+                    e.getMessage()
+            ));
             return QueryResult.error(migrationSql, e.getMessage(), null, null, duration);
         }
     }

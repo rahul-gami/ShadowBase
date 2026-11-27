@@ -19,6 +19,7 @@ public class ShadowEnvironment {
     private boolean migrationApplied;
     private String lastMigrationError;
     private String initializationError;
+    private List<MigrationRecord> migrationHistory = new java.util.ArrayList<>();
 
     public ShadowEnvironment() {
     }
@@ -157,5 +158,13 @@ public class ShadowEnvironment {
 
     public void setInitializationError(String initializationError) {
         this.initializationError = initializationError;
+    }
+
+    public List<MigrationRecord> getMigrationHistory() {
+        return migrationHistory;
+    }
+
+    public void setMigrationHistory(List<MigrationRecord> migrationHistory) {
+        this.migrationHistory = migrationHistory;
     }
 }

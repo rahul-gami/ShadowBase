@@ -673,6 +673,7 @@
 }
 .copy-tiny-btn:hover { color: #F1F5F9; border-color: rgba(255, 255, 255, 0.2); }
 .state-merged { color: #F59E0B; font-weight: 600; }
+.state-custom { color: #A78BFA; font-weight: 600; }
 .state-baseline { color: #94A3B8; }
 
 .env-item-footer {

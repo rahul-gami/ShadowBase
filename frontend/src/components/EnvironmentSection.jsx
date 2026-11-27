@@ -156,7 +156,26 @@ export default function EnvironmentSection({
           <div className="env-cards-grid">
             {environments.map((env) => {
               const isSelected = env.id === selectedEnvId;
-              const isMerged = env.migrationApplied;
+              const tables = env.tables || [];
+              const hasUsers = tables.includes('users');
+              const hasProfiles = tables.includes('user_profiles');
+              const historyCount = env.migrationHistory?.length || (env.migrationApplied ? 1 : 0);
+
+              let migrationStateLabel = 'Baseline Schema Active';
+              let migrationStateClass = 'state-baseline';
+
+              if (historyCount > 0) {
+                if (hasUsers && !hasProfiles) {
+                  migrationStateLabel = `Merged (${historyCount} applied, user_profiles dropped)`;
+                  migrationStateClass = 'state-merged';
+                } else {
+                  migrationStateLabel = `Custom Schema (${historyCount} applied)`;
+                  migrationStateClass = 'state-custom';
+                }
+              } else if (hasUsers && !hasProfiles) {
+                migrationStateLabel = 'Tables Merged (user_profiles dropped)';
+                migrationStateClass = 'state-merged';
+              }
 
               return (
                 <div
@@ -219,8 +238,8 @@ export default function EnvironmentSection({
 
                     <div className="meta-row">
                       <span className="meta-label">Migration State:</span>
-                      <span className={`meta-val ${isMerged ? 'state-merged' : 'state-baseline'}`}>
-                        {isMerged ? 'Tables Merged (user_profiles dropped)' : 'Baseline Schema Active'}
+                      <span className={`meta-val ${migrationStateClass}`}>
+                        {migrationStateLabel}
                       </span>
                     </div>
                   </div>

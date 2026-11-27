@@ -9,9 +9,12 @@
     "database.user": "prod_user",
     "database.password": "prod_pass",
     "database.dbname": "production_db",
-    "database.server.name": "shadowbase",
     "topic.prefix": "shadowbase",
+    "slot.name": "shadowbase_slot",
+    "publication.name": "shadowbase_publication",
+    "publication.autocreate.mode": "filtered",
     "table.include.list": "public.users,public.user_profiles",
+    "snapshot.mode": "initial",
     "decimal.handling.mode": "double",
     "tombstones.on.delete": "false"
   }

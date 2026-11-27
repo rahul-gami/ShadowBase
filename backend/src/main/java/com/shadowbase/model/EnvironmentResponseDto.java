@@ -16,6 +16,7 @@ public class EnvironmentResponseDto {
     private boolean migrationApplied;
     private String lastMigrationError;
     private String initializationError;
+    private List<MigrationRecord> migrationHistory = new java.util.ArrayList<>();
 
     public EnvironmentResponseDto() {
     }
@@ -35,6 +36,7 @@ public class EnvironmentResponseDto {
         dto.setMigrationApplied(env.isMigrationApplied());
         dto.setLastMigrationError(env.getLastMigrationError());
         dto.setInitializationError(env.getInitializationError());
+        dto.setMigrationHistory(env.getMigrationHistory() != null ? new java.util.ArrayList<>(env.getMigrationHistory()) : new java.util.ArrayList<>());
         return dto;
     }
 
@@ -132,5 +134,13 @@ public class EnvironmentResponseDto {
 
     public void setInitializationError(String initializationError) {
         this.initializationError = initializationError;
+    }
+
+    public List<MigrationRecord> getMigrationHistory() {
+        return migrationHistory;
+    }
+
+    public void setMigrationHistory(List<MigrationRecord> migrationHistory) {
+        this.migrationHistory = migrationHistory;
     }
 }

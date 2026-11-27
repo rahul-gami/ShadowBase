@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:8081/api';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8081/api';
 
 async function request(path, options = {}) {
   const url = `${API_BASE}${path}`;
@@ -7,13 +7,23 @@ async function request(path, options = {}) {
     ...(options.headers || {}),
   };
 
-  const response = await fetch(url, { ...options, headers });
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const message = errorBody.message || errorBody.error || `HTTP error ${response.status}`;
-    throw new Error(message);
+  try {
+    const response = await fetch(url, { ...options, headers });
+    if (!response.ok) {
+      const errorBody = await response.json().catch(() => ({}));
+      const message = errorBody.message || errorBody.error || `HTTP error ${response.status}: ${response.statusText}`;
+      const err = new Error(message);
+      err.status = response.status;
+      err.body = errorBody;
+      throw err;
+    }
+    return response.json();
+  } catch (err) {
+    if (!err.status) {
+      err.isNetworkError = true;
+    }
+    throw err;
   }
-  return response.json();
 }
 
 export const api = {
