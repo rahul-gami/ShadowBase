@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -108,23 +109,27 @@ public class KafkaCdcConsumer {
         if (("c".equals(op) || "r".equals(op)) && after != null && after.isObject() && !after.isEmpty()) {
             StringBuilder cols = new StringBuilder();
             StringBuilder vals = new StringBuilder();
+            boolean hasId = after.hasNonNull("id");
             Iterator<Map.Entry<String, JsonNode>> fields = after.fields();
             while (fields.hasNext()) {
                 Map.Entry<String, JsonNode> f = fields.next();
+                String col = sanitizeIdentifier(f.getKey());
                 if (cols.length() > 0) cols.append(", ");
-                cols.append(sanitizeIdentifier(f.getKey()));
+                cols.append(col);
                 if (vals.length() > 0) vals.append(", ");
-                vals.append(formatSqlValue(f.getValue()));
+                vals.append(formatSqlValue(col, f.getValue()));
             }
-            return String.format("INSERT INTO %s (%s) VALUES (%s)", safeTable, cols, vals);
+            String conflictClause = hasId ? " ON CONFLICT (id) DO NOTHING" : "";
+            return String.format("INSERT INTO %s (%s) VALUES (%s)%s", safeTable, cols, vals, conflictClause);
         } else if ("u".equals(op) && after != null && after.isObject() && !after.isEmpty()) {
             StringBuilder sets = new StringBuilder();
             Iterator<Map.Entry<String, JsonNode>> fields = after.fields();
             while (fields.hasNext()) {
                 Map.Entry<String, JsonNode> f = fields.next();
-                if (!"id".equalsIgnoreCase(f.getKey())) {
+                String col = sanitizeIdentifier(f.getKey());
+                if (!"id".equalsIgnoreCase(col)) {
                     if (sets.length() > 0) sets.append(", ");
-                    sets.append(sanitizeIdentifier(f.getKey())).append(" = ").append(formatSqlValue(f.getValue()));
+                    sets.append(col).append(" = ").append(formatSqlValue(col, f.getValue()));
                 }
             }
 
