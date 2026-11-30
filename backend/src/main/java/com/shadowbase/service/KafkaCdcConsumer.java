@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -27,6 +28,7 @@ public class KafkaCdcConsumer {
     @Value("${shadowbase.kafka.target-env-id:}")
     private String configuredTargetEnvId;
 
+    @Autowired
     public KafkaCdcConsumer(ReplayerService replayerService, EnvironmentService environmentService) {
         this(replayerService, environmentService, new ObjectMapper());
     }
@@ -190,6 +192,10 @@ public class KafkaCdcConsumer {
     }
 
     private String formatSqlValue(JsonNode node) {
+        return formatSqlValue(null, node);
+    }
+
+    private String formatSqlValue(String columnName, JsonNode node) {
         if (node == null || node.isNull()) {
             return "NULL";
         }
@@ -197,6 +203,14 @@ public class KafkaCdcConsumer {
             return node.asBoolean() ? "TRUE" : "FALSE";
         }
         if (node.isNumber()) {
+            if (columnName != null && (columnName.endsWith("_at") || columnName.contains("timestamp")) && node.isIntegralNumber()) {
+                long raw = node.asLong();
+                // Debezium MicroTimestamp (microseconds since epoch) vs epoch millis
+                Instant instant = raw > 1_000_000_000_000_000L
+                        ? Instant.ofEpochSecond(raw / 1_000_000L, (raw % 1_000_000L) * 1_000L)
+                        : Instant.ofEpochMilli(raw);
+                return "'" + instant.toString() + "'";
+            }
             return node.asText();
         }
         // String or other types: escape single quotes

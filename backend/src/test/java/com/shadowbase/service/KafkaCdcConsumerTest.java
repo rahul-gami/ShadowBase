@@ -169,4 +169,21 @@ class KafkaCdcConsumerTest {
         verify(replayerService, never()).replayQuery(eq("env-1"), anyString(), anyString(), anyString());
         verify(replayerService, times(1)).replayQuery(eq("env-2"), anyString(), eq("users"), eq("INSERT"));
     }
+
+    @Test
+    void testBuildSqlFromCdc_ConvertsMicroTimestampAndAddsOnConflict() throws Exception {
+        String json = """
+            {
+                "id": 5,
+                "username": "prod_user_live",
+                "created_at": 1796025092010045
+            }
+        """;
+        var afterNode = mapper.readTree(json);
+        String sql = consumer.buildSqlFromCdc("users", "c", null, afterNode);
+
+        assertNotNull(sql);
+        assertTrue(sql.contains("ON CONFLICT (id) DO NOTHING"), "Insert with id must be idempotent");
+        assertTrue(sql.contains("'2026-11-30T07:51:32.010045Z'"), "MicroTimestamp should convert to ISO-8601 instant literal, got: " + sql);
+    }
 }
