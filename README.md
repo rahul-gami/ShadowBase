@@ -38,9 +38,245 @@ By combining isolated PostgreSQL environments, SQL analysis, traffic replay, and
 | Docker | Containerized infrastructure |
 | Maven | Backend build and dependency management |
 
+## Project Architecture
+
+ShadowBase follows a modular architecture that separates frontend, backend services, database infrastructure, migration analysis, and event streaming.
+
+### Frontend Layer
+
+The frontend is developed using React and Vite. It provides an interactive dashboard through which developers can manage shadow environments, execute SQL migrations, monitor replay operations, and view migration analysis reports.
+
+### Backend Layer
+
+The backend is developed using Java and Spring Boot. It handles REST API requests, environment management, migration execution, SQL analysis, traffic replay, and system monitoring.
+
+### Database Layer
+
+PostgreSQL is used as the relational database engine. ShadowBase creates isolated database environments to test schema changes without modifying the original database.
+
+### Infrastructure Layer
+
+Docker is used to manage infrastructure services. Kafka and Debezium provide the foundation for CDC and event-streaming functionality.
+
+## How ShadowBase Works
+
+1. The developer connects or selects the database environment.
+2. ShadowBase creates an isolated shadow database.
+3. The required database schema is initialized in the shadow environment.
+4. The developer submits a proposed SQL migration.
+5. The SQL analyzer evaluates the migration statements.
+6. Potentially risky or destructive changes are identified.
+7. The migration is executed against the isolated shadow database.
+8. Simulated database workloads are replayed against the migrated schema.
+9. Query results and execution failures are analyzed.
+10. Migration metrics and compatibility results are displayed on the dashboard.
+
+## Migration Validation Workflow
+
+ShadowBase is designed to validate database schema changes before they reach production.
+
+The migration validation process focuses on identifying schema incompatibilities, potentially destructive operations, and query failures caused by database changes.
+
+The system evaluates migration statements and their potential impact on existing database workloads.
+
+The isolated environment allows developers to experiment with schema changes without directly affecting production data.
+
+## SQL Risk Analysis
+
+The SQL AST Analyzer uses SQL parsing techniques to inspect migration statements.
+
+It helps identify potentially risky database operations, including:
+
+- Dropping tables
+- Dropping columns
+- Renaming database objects
+- Altering column definitions
+- Modifying constraints
+- Potentially incompatible schema changes
+
+The analyzer generates warnings that help developers understand the possible impact of proposed migrations.
+
+## Traffic Replay
+
+Traffic replay is used to simulate database workloads against the migrated shadow database.
+
+The replay system helps evaluate whether previously compatible database operations continue to work after schema changes.
+
+It provides useful information about:
+
+- Query execution success
+- Query failures
+- Schema compatibility
+- Replay event statistics
+- Migration-related errors
+
+## Change Data Capture
+
+ShadowBase includes CDC infrastructure built around PostgreSQL, Debezium, and Apache Kafka.
+
+Change Data Capture helps capture database changes and publish them as events for downstream processing.
+
+The CDC infrastructure is designed to support event-driven database change monitoring and future workload replication capabilities.
+
+## Environment Management
+
+ShadowBase provides functionality to create and manage isolated shadow database environments.
+
+Each environment is intended to provide a separate workspace for migration validation and SQL execution.
+
+Developers can create temporary database environments, perform migration testing, inspect results, and remove environments when they are no longer required.
+
+## API Overview
+
+The backend exposes REST APIs for interacting with the ShadowBase application.
+
+The API layer supports functionality such as:
+
+- Creating shadow database environments
+- Checking system status
+- Executing migration-related operations
+- Running SQL analysis
+- Simulating replay workloads
+- Retrieving replay metrics
+- Viewing replay events
+
+The frontend communicates with the backend through REST API requests.
+
+## Development Workflow
+
+The project follows a modular development workflow.
+
+- Backend development is handled using Java and Spring Boot.
+- Frontend development is handled using React and Vite.
+- Database development uses PostgreSQL and Flyway.
+- Infrastructure services are managed using Docker.
+- Backend dependencies and builds are managed using Maven.
+- Git is used for version control and collaboration.
+
+The development environment allows different components to be developed, tested, and integrated independently.
+
+## Testing and Validation
+
+Testing is an important part of the ShadowBase development process.
+
+The project focuses on validating the functionality of backend APIs, database operations, migration execution, and frontend integration.
+
+The isolated shadow database environment helps test migration behavior without risking the original database.
+
+Validation activities include:
+
+- Backend application startup verification
+- REST API testing
+- Database connectivity testing
+- Migration execution testing
+- SQL analysis testing
+- Replay simulation testing
+- Frontend build validation
+- Infrastructure health checks
+
+## Security and Safety
+
+ShadowBase follows the principle of isolated migration testing.
+
+The primary objective is to prevent experimental schema changes from directly affecting production databases.
+
+The shadow environment provides a separate database workspace for testing proposed migrations and evaluating their potential impact.
+
+Developers should avoid using sensitive production data in local testing environments unless it has been properly protected and authorized.
+
 ## Project Goal
 
 The primary goal of ShadowBase is to reduce the risk of database schema changes by testing migrations in an isolated environment, evaluating their compatibility with existing workloads, and identifying potential failures before production deployment.
 
 ShadowBase follows the concept of safe database evolution through migration validation, workload simulation, and risk analysis.
 
+## Future Scope
+
+Potential future improvements include:
+
+- Advanced migration risk scoring
+- Automated migration rollback recommendations
+- More realistic production workload replay
+- Detailed migration compatibility reports
+- Enhanced query performance comparison
+- Improved CDC event processing
+- Automated migration testing pipelines
+- Support for additional database engines
+- Historical migration analytics
+- Enhanced monitoring and observability
+
+## Installation and Setup
+
+### Prerequisites
+
+Ensure the following tools are installed:
+
+- Java Development Kit (JDK)
+- Maven
+- Node.js and npm
+- Docker Desktop
+- PostgreSQL
+
+### Backend Setup
+
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Build the backend application:
+
+```bash
+mvn clean install
+```
+
+Run the Spring Boot application:
+
+```bash
+mvn spring-boot:run
+```
+
+### Frontend Setup
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+### Infrastructure Setup
+
+Navigate to the Docker infrastructure directory and start the required services using Docker Compose.
+
+```bash
+docker compose up -d
+```
+
+Docker Compose is used to manage the infrastructure services required for local development and testing.
+
+## Contribution
+
+Contributions, suggestions, bug reports, and feature improvements are welcome.
+
+Developers can contribute by improving backend functionality, frontend interfaces, SQL analysis capabilities, testing workflows, infrastructure configuration, and project documentation.
+
+## License
+
+This project is developed for educational, engineering, and internship purposes.
+
+---
+
+**ShadowBase — Validate database migrations before they become production problems.**
