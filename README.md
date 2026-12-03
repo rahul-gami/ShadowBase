@@ -280,3 +280,66 @@ This project is developed for educational, engineering, and internship purposes.
 ---
 
 **ShadowBase — Validate database migrations before they become production problems.**
+
+
+
+## Configuration and Environment Variables
+- Keep environment-specific settings outside source control.
+- Use environment variables for credentials and deployment-specific values.
+- Never commit database passwords, API tokens, or private keys.
+- Verify PostgreSQL connection settings before starting the backend.
+- Confirm Docker services are healthy before testing CDC workflows.
+## Local Development Checklist
+- [ ] Java and Maven are available from the terminal.
+- [ ] Node.js and npm are installed.
+- [ ] Docker Desktop is running.
+- [ ] Required PostgreSQL services are available.
+- [ ] Backend configuration points to the intended local database.
+- [ ] Frontend API configuration points to the local backend.
+## Suggested Validation Sequence
+1. Review the files changed in the current Git branch.
+2. Build the backend with Maven.
+3. Run the backend and inspect its startup logs.
+4. Verify database connectivity and schema initialization.
+5. Start the frontend development server.
+6. Open the dashboard and check the main navigation.
+7. Create a disposable shadow environment.
+8. Submit a safe test migration in that environment.
+9. Review analyzer warnings and migration results.
+10. Run replay simulation and inspect its metrics.
+11. Check Docker health when testing CDC features.
+12. Review browser and backend logs for errors.
+## Git Collaboration Guidelines
+- Create a feature branch for each focused task.
+- Keep commits small and describe each change clearly.
+- Pull the latest shared branch before starting new work.
+- Review the staged diff before creating a commit.
+- Do not commit generated build output or local secrets.
+- Run relevant checks before pushing changes.
+Example commands:
+```bash
+git status
+git diff
+git add README.md
+git commit -m "docs: expand ShadowBase README"
+git push
+```
+## Troubleshooting Notes
+
+If the backend does not start, inspect its logs and confirm the configured port is available.
+
+If database connectivity fails, verify the PostgreSQL service, database name, username, and URL.
+
+If the frontend cannot reach the backend, check the API base URL and backend status.
+
+If Docker services are unhealthy, inspect container logs and check for port conflicts.
+
+If CDC events are missing, check connector status, Kafka topics, logical replication settings, and connector configuration.
+
+## Documentation Maintenance
+
+Update this README when setup steps, architecture, or major workflows change.
+
+Keep examples aligned with the current repository structure and tested configuration.
+
+Describe unfinished capabilities as planned or experimental, not production-ready.
