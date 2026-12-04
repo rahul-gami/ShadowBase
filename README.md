@@ -343,3 +343,87 @@ Update this README when setup steps, architecture, or major workflows change.
 Keep examples aligned with the current repository structure and tested configuration.
 
 Describe unfinished capabilities as planned or experimental, not production-ready.
+
+
+
+## System Requirements
+
+The following system requirements are recommended for running ShadowBase locally:
+
+- Minimum 8 GB RAM for development and testing.
+- A multi-core processor for running application services.
+- Sufficient disk space for Docker images and database containers.
+- A stable local development environment.
+- Network access for downloading project dependencies.
+
+## Database Migration Best Practices
+
+- Always validate migrations before production deployment.
+- Use isolated environments for experimental schema changes.
+- Review destructive SQL statements carefully.
+- Maintain consistent database naming conventions.
+- Avoid unnecessary changes to existing database structures.
+- Test migrations with representative sample data.
+- Verify application compatibility after schema updates.
+- Keep migration scripts organized and version-controlled.
+
+## Application Monitoring
+
+ShadowBase provides monitoring capabilities to help developers understand application behavior during migration validation.
+
+Monitoring activities include:
+
+- Checking backend application health.
+- Observing database environment status.
+- Tracking replay execution results.
+- Reviewing SQL analysis warnings.
+- Monitoring infrastructure container health.
+- Inspecting application logs.
+- Identifying failed database operations.
+- Evaluating migration validation outcomes.
+
+## Error Handling
+
+ShadowBase aims to provide useful information when migration or replay operations fail.
+
+Error handling considerations include:
+
+- Detecting invalid SQL statements.
+- Reporting database connection failures.
+- Identifying incompatible schema changes.
+- Handling unsuccessful query executions.
+- Recording replay-related errors.
+- Providing meaningful error messages.
+- Keeping application logs useful for debugging.
+
+## Deployment Considerations
+
+Before deploying ShadowBase in a shared or production-like environment, consider the following:
+
+- Configure environment-specific database connections.
+- Secure database credentials and application secrets.
+- Verify container configuration.
+- Review application logging settings.
+- Validate API endpoints.
+- Check resource requirements.
+- Configure appropriate network access.
+- Perform integration testing before deployment.
+
+## Project Maintenance
+
+Regular maintenance helps keep ShadowBase reliable and easier to extend.
+
+- Keep Java dependencies updated.
+- Review frontend package dependencies.
+- Maintain Docker configuration files.
+- Remove unused development resources.
+- Update API documentation when endpoints change.
+- Keep database migration scripts organized.
+- Review application logs during development.
+- Test important workflows after major changes.
+
+## Acknowledgements
+
+ShadowBase is developed as an educational engineering project focused on modern Java development, database migration safety, and full-stack application architecture.
+
+The project brings together several open-source technologies to demonstrate practical approaches to database schema validation and workload simulation.
