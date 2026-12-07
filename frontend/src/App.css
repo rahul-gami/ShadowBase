@@ -69,12 +69,18 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: nowrap;
+  column-gap: 20px;
+  row-gap: 12px;
 }
+
 .header-left {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 20px;
 }
+
 .brand-group {
   display: flex;
   align-items: center;
@@ -125,11 +131,14 @@
   height: 28px;
   background: rgba(255, 255, 255, 0.08);
 }
+
 .tech-stack-pills {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
 }
+
 .tech-pill {
   display: flex;
   align-items: center;
@@ -138,6 +147,7 @@
   border-radius: 14px;
   font-size: 11px;
   font-weight: 500;
+  white-space: nowrap;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #94A3B8;
@@ -157,15 +167,23 @@
 .pill-kafka .pill-dot { background: #F59E0B; }
 .pill-java .pill-dot { background: #10B981; }
 
+
 .header-right {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 1;
+  min-width: 0;
 }
+
+
 .active-env-pill {
   display: flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
   background: rgba(16, 185, 129, 0.08);
   border: 1px solid rgba(16, 185, 129, 0.3);
   padding: 4px 12px;
