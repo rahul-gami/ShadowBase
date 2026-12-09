@@ -555,3 +555,65 @@ It provides a practical foundation for understanding database schema evolution, 
 - Review outstanding issues before planning the next release.
 - Maintain a clear list of known limitations.
 - Validate important changes with another team member.
+
+
+### API Integration
+- Keep frontend API calls consistent with backend endpoint definitions.
+- Handle unsuccessful HTTP responses gracefully.
+- Display clear feedback when an API request cannot be completed.
+- Avoid duplicating API request logic across frontend components.
+- Keep request and response formats consistent.
+- Verify API behavior after changes to backend controllers.
+
+### Database Reliability
+- Use transactions for operations that must succeed or fail together.
+- Validate database input before executing migration operations.
+- Keep schema changes small and easy to review.
+- Confirm indexes and constraints after migration execution.
+- Use representative test records when validating query behavior.
+- Clean up temporary database resources after testing.
+
+### Frontend Usability
+- Keep dashboard navigation simple and predictable.
+- Use consistent spacing, typography, and component styles.
+- Make loading, success, and error states easy to understand.
+- Ensure important migration warnings are visually noticeable.
+- Check the dashboard at different screen sizes.
+- Keep forms and SQL editor controls accessible.
+
+### Logging and Diagnostics
+- Include useful context in backend error logs.
+- Avoid logging passwords, tokens, or sensitive database values.
+- Use logs to trace failed migration and replay operations.
+- Check both frontend console output and backend logs.
+- Record enough information to reproduce reported issues.
+- Remove temporary debug statements before finalizing changes.
+
+### Release Readiness
+- Review the complete change list before a release.
+- Confirm that required environment variables are documented.
+- Run backend tests after significant service changes.
+- Run the frontend production build before deployment.
+- Verify Docker Compose configuration in a clean environment.
+- Document known limitations and experimental features.
+- Keep the README aligned with the current implementation.
+- Confirm that no local configuration files or secrets are committed.
+
+### Team Handoff
+- Assign clear ownership for each development task.
+- Share setup instructions with every team member.
+- Review pull requests before integrating shared changes.
+- Communicate blockers as soon as they are identified.
+- Keep task progress visible to the project team.
+- Record important technical decisions for future contributors.
+- Verify the integrated application after merging team changes.
+- Keep development and testing environments consistent.
+- Capture reproducible steps when reporting a defect.
+- Recheck critical workflows before presenting the project.
+- Update contribution notes when the team workflow changes.
+- Prefer focused commits that are easy to understand.
+- Confirm that documentation examples match actual commands.
+- Remove unused resources after completing experiments.
+- Review outstanding issues before planning the next release.
+- Maintain a clear list of known limitations.
+- Validate important changes with another team member.
