@@ -557,63 +557,156 @@ It provides a practical foundation for understanding database schema evolution, 
 - Validate important changes with another team member.
 
 
-### API Integration
-- Keep frontend API calls consistent with backend endpoint definitions.
-- Handle unsuccessful HTTP responses gracefully.
-- Display clear feedback when an API request cannot be completed.
-- Avoid duplicating API request logic across frontend components.
-- Keep request and response formats consistent.
-- Verify API behavior after changes to backend controllers.
 
-### Database Reliability
-- Use transactions for operations that must succeed or fail together.
-- Validate database input before executing migration operations.
-- Keep schema changes small and easy to review.
-- Confirm indexes and constraints after migration execution.
-- Use representative test records when validating query behavior.
-- Clean up temporary database resources after testing.
 
-### Frontend Usability
-- Keep dashboard navigation simple and predictable.
-- Use consistent spacing, typography, and component styles.
-- Make loading, success, and error states easy to understand.
-- Ensure important migration warnings are visually noticeable.
-- Check the dashboard at different screen sizes.
-- Keep forms and SQL editor controls accessible.
+## Project Goal
 
-### Logging and Diagnostics
-- Include useful context in backend error logs.
-- Avoid logging passwords, tokens, or sensitive database values.
-- Use logs to trace failed migration and replay operations.
-- Check both frontend console output and backend logs.
-- Record enough information to reproduce reported issues.
-- Remove temporary debug statements before finalizing changes.
+The primary goal of ShadowBase is to reduce the risk of database schema changes by testing migrations in an isolated environment, evaluating their compatibility with existing workloads, and identifying potential failures before production deployment.
 
-### Release Readiness
-- Review the complete change list before a release.
-- Confirm that required environment variables are documented.
-- Run backend tests after significant service changes.
-- Run the frontend production build before deployment.
-- Verify Docker Compose configuration in a clean environment.
-- Document known limitations and experimental features.
-- Keep the README aligned with the current implementation.
-- Confirm that no local configuration files or secrets are committed.
+ShadowBase follows the concept of safe database evolution through migration validation, workload simulation, and risk analysis.
 
-### Team Handoff
-- Assign clear ownership for each development task.
-- Share setup instructions with every team member.
-- Review pull requests before integrating shared changes.
-- Communicate blockers as soon as they are identified.
-- Keep task progress visible to the project team.
-- Record important technical decisions for future contributors.
-- Verify the integrated application after merging team changes.
-- Keep development and testing environments consistent.
-- Capture reproducible steps when reporting a defect.
-- Recheck critical workflows before presenting the project.
-- Update contribution notes when the team workflow changes.
-- Prefer focused commits that are easy to understand.
-- Confirm that documentation examples match actual commands.
-- Remove unused resources after completing experiments.
-- Review outstanding issues before planning the next release.
-- Maintain a clear list of known limitations.
-- Validate important changes with another team member.
+## Future Scope
+
+Potential future improvements include:
+
+- Advanced migration risk scoring
+- Automated migration rollback recommendations
+- More realistic production workload replay
+- Detailed migration compatibility reports
+- Enhanced query performance comparison
+- Improved CDC event processing
+- Automated migration testing pipelines
+- Support for additional database engines
+- Historical migration analytics
+- Enhanced monitoring and observability
+
+## Installation and Setup
+
+### Prerequisites
+
+Ensure the following tools are installed:
+
+- Java Development Kit (JDK)
+- Maven
+- Node.js and npm
+- Docker Desktop
+- PostgreSQL
+
+### Backend Setup
+
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Build the backend application:
+
+```bash
+mvn clean install
+```
+
+Run the Spring Boot application:
+
+```bash
+mvn spring-boot:run
+```
+
+### Frontend Setup
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+### Infrastructure Setup
+
+Navigate to the Docker infrastructure directory and start the required services using Docker Compose.
+
+```bash
+docker compose up -d
+```
+
+Docker Compose is used to manage the infrastructure services required for local development and testing.
+
+## Contribution
+
+Contributions, suggestions, bug reports, and feature improvements are welcome.
+
+Developers can contribute by improving backend functionality, frontend interfaces, SQL analysis capabilities, testing workflows, infrastructure configuration, and project documentation.
+
+## License
+
+This project is developed for educational, engineering, and internship purposes.
+
+---
+
+**ShadowBase — Validate database migrations before they become production problems.**
+
+
+
+## Configuration and Environment Variables
+- Keep environment-specific settings outside source control.
+- Use environment variables for credentials and deployment-specific values.
+- Never commit database passwords, API tokens, or private keys.
+- Verify PostgreSQL connection settings before starting the backend.
+- Confirm Docker services are healthy before testing CDC workflows.
+## Local Development Checklist
+- [ ] Java and Maven are available from the terminal.
+- [ ] Node.js and npm are installed.
+- [ ] Docker Desktop is running.
+- [ ] Required PostgreSQL services are available.
+- [ ] Backend configuration points to the intended local database.
+- [ ] Frontend API configuration points to the local backend.
+## Suggested Validation Sequence
+1. Review the files changed in the current Git branch.
+2. Build the backend with Maven.
+3. Run the backend and inspect its startup logs.
+4. Verify database connectivity and schema initialization.
+5. Start the frontend development server.
+6. Open the dashboard and check the main navigation.
+7. Create a disposable shadow environment.
+8. Submit a safe test migration in that environment.
+9. Review analyzer warnings and migration results.
+10. Run replay simulation and inspect its metrics.
+11. Check Docker health when testing CDC features.
+12. Review browser and backend logs for errors.
+## Git Collaboration Guidelines
+- Create a feature branch for each focused task.
+- Keep commits small and describe each change clearly.
+- Pull the latest shared branch before starting new work.
+- Review the staged diff before creating a commit.
+- Do not commit generated build output or local secrets.
+- Run relevant checks before pushing changes.
+Example commands:
+```bash
+git status
+git diff
+git add README.md
+git commit -m "docs: expand ShadowBase README"
+git push
+```
+## Troubleshooting Notes
+
+If the backend does not start, inspect its logs and confirm the configured port is available.
+
+If database connectivity fails, verify the PostgreSQL service, database name, username, and URL.
+
+If the frontend cannot reach the backend, check the API base URL and backend status.
+
+If Docker services are unhealthy, inspect container logs and check for port conflicts.
+
+If CDC events are missing, check connector status, Kafka topics, logical replication settings, and connector configuration.
