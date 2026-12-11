@@ -559,154 +559,85 @@ It provides a practical foundation for understanding database schema evolution, 
 
 
 
-## Project Goal
+##  Operational Workflow
 
-The primary goal of ShadowBase is to reduce the risk of database schema changes by testing migrations in an isolated environment, evaluating their compatibility with existing workloads, and identifying potential failures before production deployment.
+ShadowBase follows a structured workflow to ensure safe database schema migrations.
 
-ShadowBase follows the concept of safe database evolution through migration validation, workload simulation, and risk analysis.
+1. The user connects the source database environment.
+2. The system identifies the current database schema.
+3. Schema changes are captured and analyzed.
+4. SQL statements are parsed using AST analysis.
+5. The system evaluates potential migration risks.
+6. Risky operations are identified before execution.
+7. The migration plan is prepared for review.
+8. Changes are replayed in the target environment.
+9. The system monitors the migration process.
+10. Migration results are recorded for tracking.
 
-## Future Scope
+##  Migration Safety
 
-Potential future improvements include:
+ShadowBase focuses on reducing risks during database schema evolution.
 
-- Advanced migration risk scoring
-- Automated migration rollback recommendations
-- More realistic production workload replay
-- Detailed migration compatibility reports
-- Enhanced query performance comparison
-- Improved CDC event processing
-- Automated migration testing pipelines
-- Support for additional database engines
-- Historical migration analytics
-- Enhanced monitoring and observability
+- Detects potentially destructive schema operations.
+- Identifies unsafe database changes.
+- Supports expand-and-contract migration strategies.
+- Helps prevent unexpected application downtime.
+- Separates migration analysis from execution.
+- Provides a controlled environment for testing changes.
+- Helps developers understand migration impact.
+- Encourages backward-compatible schema modifications.
 
-## Installation and Setup
+##  Database Environment Management
 
-### Prerequisites
+The application supports environment-based database management.
 
-Ensure the following tools are installed:
+- Configure database environments independently.
+- Maintain separate source and target environments.
+- Track environment connection information.
+- Validate database environment availability.
+- Monitor environment health and status.
+- Support controlled schema comparison workflows.
 
-- Java Development Kit (JDK)
-- Maven
-- Node.js and npm
-- Docker Desktop
-- PostgreSQL
+##  Testing and Validation
 
-### Backend Setup
+Testing is an important part of the ShadowBase development process.
 
-Navigate to the backend directory:
+- Backend functionality can be validated independently.
+- API endpoints can be tested using REST clients.
+- Testcontainers provides isolated database testing.
+- Schema changes can be validated before deployment.
+- Migration behavior can be checked in controlled environments.
+- Error handling helps identify unexpected failures.
 
-```bash
-cd backend
-```
+##  Development Principles
 
-Build the backend application:
+ShadowBase is developed with the following principles:
 
-```bash
-mvn clean install
-```
+- Reliability and consistency.
+- Modular application architecture.
+- Maintainable and reusable code.
+- Clear separation of responsibilities.
+- Safe database migration practices.
+- Developer-friendly interface.
+- Automated testing wherever applicable.
+- Transparent migration analysis.
 
-Run the Spring Boot application:
+##  Future Enhancements
 
-```bash
-mvn spring-boot:run
-```
+Potential improvements for future releases include:
 
-### Frontend Setup
-
-Navigate to the frontend directory:
-
-```bash
-cd frontend
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Start the development server:
-
-```bash
-npm run dev
-```
-
-### Infrastructure Setup
-
-Navigate to the Docker infrastructure directory and start the required services using Docker Compose.
-
-```bash
-docker compose up -d
-```
-
-Docker Compose is used to manage the infrastructure services required for local development and testing.
-
-## Contribution
-
-Contributions, suggestions, bug reports, and feature improvements are welcome.
-
-Developers can contribute by improving backend functionality, frontend interfaces, SQL analysis capabilities, testing workflows, infrastructure configuration, and project documentation.
-
-## License
-
-This project is developed for educational, engineering, and internship purposes.
+- Advanced migration rollback support.
+- Enhanced migration history visualization.
+- More detailed risk analysis reports.
+- Improved database compatibility.
+- Additional monitoring capabilities.
+- Enhanced automated testing coverage.
 
 ---
 
-**ShadowBase — Validate database migrations before they become production problems.**
+**Project Status:** Active Development
 
+**Project Name:** ShadowBase
 
+**Project Type:** Zero-Downtime Schema Migration Sandbox
 
-## Configuration and Environment Variables
-- Keep environment-specific settings outside source control.
-- Use environment variables for credentials and deployment-specific values.
-- Never commit database passwords, API tokens, or private keys.
-- Verify PostgreSQL connection settings before starting the backend.
-- Confirm Docker services are healthy before testing CDC workflows.
-## Local Development Checklist
-- [ ] Java and Maven are available from the terminal.
-- [ ] Node.js and npm are installed.
-- [ ] Docker Desktop is running.
-- [ ] Required PostgreSQL services are available.
-- [ ] Backend configuration points to the intended local database.
-- [ ] Frontend API configuration points to the local backend.
-## Suggested Validation Sequence
-1. Review the files changed in the current Git branch.
-2. Build the backend with Maven.
-3. Run the backend and inspect its startup logs.
-4. Verify database connectivity and schema initialization.
-5. Start the frontend development server.
-6. Open the dashboard and check the main navigation.
-7. Create a disposable shadow environment.
-8. Submit a safe test migration in that environment.
-9. Review analyzer warnings and migration results.
-10. Run replay simulation and inspect its metrics.
-11. Check Docker health when testing CDC features.
-12. Review browser and backend logs for errors.
-## Git Collaboration Guidelines
-- Create a feature branch for each focused task.
-- Keep commits small and describe each change clearly.
-- Pull the latest shared branch before starting new work.
-- Review the staged diff before creating a commit.
-- Do not commit generated build output or local secrets.
-- Run relevant checks before pushing changes.
-Example commands:
-```bash
-git status
-git diff
-git add README.md
-git commit -m "docs: expand ShadowBase README"
-git push
-```
-## Troubleshooting Notes
-
-If the backend does not start, inspect its logs and confirm the configured port is available.
-
-If database connectivity fails, verify the PostgreSQL service, database name, username, and URL.
-
-If the frontend cannot reach the backend, check the API base URL and backend status.
-
-If Docker services are unhealthy, inspect container logs and check for port conflicts.
-
-If CDC events are missing, check connector status, Kafka topics, logical replication settings, and connector configuration.
