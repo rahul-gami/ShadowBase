@@ -483,161 +483,62 @@ ShadowBase can be extended with additional capabilities to improve migration val
 - Expand automated integration testing.
 - Introduce configurable migration validation rules.
 
-## Final Notes
-
-ShadowBase demonstrates how modern backend technologies, database infrastructure, and frontend development can work together to improve database migration safety.
-
-The project focuses on identifying migration risks, validating schema changes, and simulating database workloads before production deployment.
-
-It provides a practical foundation for understanding database schema evolution, SQL analysis, containerized testing, and full-stack application development.
-
-**Project Philosophy:** Test Safely, Analyze Thoroughly, and Deploy Confidently.
-
-## Additional Developer Guidelines
-
-### API Integration
-- Keep frontend API calls consistent with backend endpoint definitions.
-- Handle unsuccessful HTTP responses gracefully.
-- Display clear feedback when an API request cannot be completed.
-- Avoid duplicating API request logic across frontend components.
-- Keep request and response formats consistent.
-- Verify API behavior after changes to backend controllers.
-
-### Database Reliability
-- Use transactions for operations that must succeed or fail together.
-- Validate database input before executing migration operations.
-- Keep schema changes small and easy to review.
-- Confirm indexes and constraints after migration execution.
-- Use representative test records when validating query behavior.
-- Clean up temporary database resources after testing.
-
-### Frontend Usability
-- Keep dashboard navigation simple and predictable.
-- Use consistent spacing, typography, and component styles.
-- Make loading, success, and error states easy to understand.
-- Ensure important migration warnings are visually noticeable.
-- Check the dashboard at different screen sizes.
-- Keep forms and SQL editor controls accessible.
-
-### Logging and Diagnostics
-- Include useful context in backend error logs.
-- Avoid logging passwords, tokens, or sensitive database values.
-- Use logs to trace failed migration and replay operations.
-- Check both frontend console output and backend logs.
-- Record enough information to reproduce reported issues.
-- Remove temporary debug statements before finalizing changes.
-
-### Release Readiness
-- Review the complete change list before a release.
-- Confirm that required environment variables are documented.
-- Run backend tests after significant service changes.
-- Run the frontend production build before deployment.
-- Verify Docker Compose configuration in a clean environment.
-- Document known limitations and experimental features.
-- Keep the README aligned with the current implementation.
-- Confirm that no local configuration files or secrets are committed.
-
-### Team Handoff
-- Assign clear ownership for each development task.
-- Share setup instructions with every team member.
-- Review pull requests before integrating shared changes.
-- Communicate blockers as soon as they are identified.
-- Keep task progress visible to the project team.
-- Record important technical decisions for future contributors.
-- Verify the integrated application after merging team changes.
-- Keep development and testing environments consistent.
-- Capture reproducible steps when reporting a defect.
-- Recheck critical workflows before presenting the project.
-- Update contribution notes when the team workflow changes.
-- Prefer focused commits that are easy to understand.
-- Confirm that documentation examples match actual commands.
-- Remove unused resources after completing experiments.
-- Review outstanding issues before planning the next release.
-- Maintain a clear list of known limitations.
-- Validate important changes with another team member.
-
-
-
-
-##  Operational Workflow
-
-ShadowBase follows a structured workflow to ensure safe database schema migrations.
-
-1. The user connects the source database environment.
-2. The system identifies the current database schema.
-3. Schema changes are captured and analyzed.
-4. SQL statements are parsed using AST analysis.
-5. The system evaluates potential migration risks.
-6. Risky operations are identified before execution.
-7. The migration plan is prepared for review.
-8. Changes are replayed in the target environment.
-9. The system monitors the migration process.
-10. Migration results are recorded for tracking.
-
-##  Migration Safety
-
-ShadowBase focuses on reducing risks during database schema evolution.
-
-- Detects potentially destructive schema operations.
-- Identifies unsafe database changes.
-- Supports expand-and-contract migration strategies.
-- Helps prevent unexpected application downtime.
-- Separates migration analysis from execution.
-- Provides a controlled environment for testing changes.
-- Helps developers understand migration impact.
-- Encourages backward-compatible schema modifications.
-
-##  Database Environment Management
-
-The application supports environment-based database management.
-
-- Configure database environments independently.
-- Maintain separate source and target environments.
-- Track environment connection information.
-- Validate database environment availability.
-- Monitor environment health and status.
-- Support controlled schema comparison workflows.
-
-##  Testing and Validation
-
-Testing is an important part of the ShadowBase development process.
-
-- Backend functionality can be validated independently.
-- API endpoints can be tested using REST clients.
-- Testcontainers provides isolated database testing.
-- Schema changes can be validated before deployment.
-- Migration behavior can be checked in controlled environments.
-- Error handling helps identify unexpected failures.
-
-##  Development Principles
-
-ShadowBase is developed with the following principles:
-
-- Reliability and consistency.
-- Modular application architecture.
-- Maintainable and reusable code.
-- Clear separation of responsibilities.
-- Safe database migration practices.
-- Developer-friendly interface.
-- Automated testing wherever applicable.
-- Transparent migration analysis.
-
-##  Future Enhancements
-
-Potential improvements for future releases include:
-
-- Advanced migration rollback support.
-- Enhanced migration history visualization.
-- More detailed risk analysis reports.
-- Improved database compatibility.
-- Additional monitoring capabilities.
-- Enhanced automated testing coverage.
-
----
-
-**Project Status:** Active Development
-
-**Project Name:** ShadowBase
-
-**Project Type:** Zero-Downtime Schema Migration Sandbox
-
+## Migration Governance, Operational Safety and Release Checklist
+### Migration Planning
+- Identify the database objects affected by every schema change.
+- Review dependencies before modifying tables, columns, constraints, or indexes.
+- Prefer small, focused migrations over large changes that are difficult to review.
+- Consider existing records and production data before changing a column definition.
+- Confirm that the migration order is compatible with the current schema version.
+### Expand-and-Contract Strategy
+- Add new structures before removing or replacing existing structures.
+- Keep old and new application versions compatible during the transition when possible.
+- Backfill existing data in controlled batches when a migration requires it.
+- Verify the new structure before switching application reads or writes.
+- Move application usage to the new structure only after validation.
+- Remove obsolete structures in a separate cleanup migration.
+- Avoid combining a data backfill and an irreversible cleanup into one step.
+### Risk Review
+- Classify each migration by its potential impact on availability and data integrity.
+- Treat column drops, table drops, and type changes as high-risk operations.
+- Check whether constraints or indexes could affect write performance.
+- Identify operations that may lock tables or delay application requests.
+- Define validation checks for every migration with a significant data impact.
+- Do not treat a successful migration command as proof that application behavior is correct.
+### Validation and Recovery
+- Confirm that the expected schema objects exist after applying a migration.
+- Check that important records remain accessible after structural changes.
+- Run relevant application tests against the updated schema.
+- Prepare a recovery approach before executing high-risk production changes.
+- Use backups and tested restore procedures as part of operational recovery planning.
+- Do not assume that rolling back a schema change automatically restores modified data.
+### Deployment Readiness
+- Review migration files as part of the release review.
+- Confirm that required database services are available before deployment.
+- Apply migrations through a controlled and repeatable deployment process.
+- Monitor application health after the migration is applied.
+- Review logs for database errors, unexpected retries, or connection failures.
+- Keep deployment notes with the migration version and observed result.
+### Security and Data Handling
+- Avoid placing passwords, tokens, or private connection details in source control.
+- Use environment-specific configuration for database credentials.
+- Grant database users only the permissions required for their tasks.
+- Keep sample and test data separate from production data.
+- Avoid exposing personal or sensitive database values in logs.
+- Follow the organization's data retention and backup policies.
+### Team Review and Documentation
+- Describe the purpose and impact of each non-trivial migration in the pull request.
+- Include relevant test results and validation steps in the review notes.
+- Record known limitations or environment-specific assumptions.
+- Keep migration naming consistent so changes are easy to trace.
+- Update project documentation when operational procedures change.
+- Make ownership clear for migration review, testing, and release approval.
+- Keep the migration history understandable for future contributors.
+### Final Release Checklist
+- [ ] Migration changes have been reviewed.
+- [ ] Compatibility and data-impact risks have been assessed.
+- [ ] Relevant automated tests have passed.
+- [ ] Recovery and backup expectations have been checked.
+- [ ] Environment configuration has been verified.
+- [ ] Post-deployment health and logs have been reviewed.
+- [ ] Documentation and release notes have been updated.
